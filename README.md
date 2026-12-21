@@ -4,6 +4,7 @@
   <img src="https://img.shields.io/badge/HTML5-FICHEIRO_UNICO-E34F26?style=flat-square&logo=html5&logoColor=white" alt="HTML5, ficheiro único">
   <img src="https://img.shields.io/badge/JAVASCRIPT-SEM_DEPENDENCIAS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript, sem dependências">
   <img src="https://img.shields.io/badge/MITRE-ATT%26CK-C8102E?style=flat-square" alt="Mapeamento MITRE ATT&CK">
+  <img src="https://img.shields.io/badge/LICENSE-MIT-D4B900?style=flat-square" alt="Licença MIT">
 </p>
 
 ## O que é
@@ -49,6 +50,7 @@ As deteções estão mapeadas para MITRE ATT&CK, com CVE e IOCs associados.
 ```text
 pcap-analyzer/
 ├── index.html   aplicação completa (interface, leitor de capturas, deteções e exportações)
+├── LICENSE
 └── README.md
 ```
 
@@ -57,4 +59,7 @@ pcap-analyzer/
 * As regras geradas ainda não foram validadas contra um Suricata, Zeek ou SIEM real.
 * Só foi testado o arranque e um varrimento de portas simulado.
 * Capturas comprimidas (gzip) e formatos proprietários não são suportados. É preciso descomprimir antes.
-* O repositório ainda não tem ficheiro de licença.
+
+## Licença
+
+Distribuído sob a licença MIT. Ver o ficheiro [LICENSE](LICENSE).
