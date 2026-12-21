@@ -1,4 +1,10 @@
-# pcap-analyzer
+# PCAP Analyzer 2.0
+
+<p align="center">
+  <img src="https://img.shields.io/badge/HTML5-FICHEIRO_UNICO-E34F26?style=flat-square&logo=html5&logoColor=white" alt="HTML5, ficheiro único">
+  <img src="https://img.shields.io/badge/JAVASCRIPT-SEM_DEPENDENCIAS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript, sem dependências">
+  <img src="https://img.shields.io/badge/MITRE-ATT%26CK-C8102E?style=flat-square" alt="Mapeamento MITRE ATT&CK">
+</p>
 
 ## O que é
 
@@ -7,7 +13,7 @@ Analisador de capturas PCAP e PCAPNG que corre todo no browser, num único fiche
 ## Como usar
 
 1. Abrir o `index.html` no browser.
-2. Carregar uma captura PCAP ou PCAPNG.
+2. Arrastar ou escolher uma captura (`.pcap`, `.pcapng` ou `.cap`).
 
 ## O que deteta
 
@@ -38,7 +44,17 @@ As deteções estão mapeadas para MITRE ATT&CK, com CVE e IOCs associados.
 * Exportação em zip, CSV de IOCs, linha temporal e relatório JSON.
 * Impressão em PDF.
 
+## Estrutura do projeto
+
+```text
+pcap-analyzer/
+├── index.html   aplicação completa (interface, leitor de capturas, deteções e exportações)
+└── README.md
+```
+
 ## Limitações
 
 * As regras geradas ainda não foram validadas contra um Suricata, Zeek ou SIEM real.
 * Só foi testado o arranque e um varrimento de portas simulado.
+* Capturas comprimidas (gzip) e formatos proprietários não são suportados. É preciso descomprimir antes.
+* O repositório ainda não tem ficheiro de licença.
