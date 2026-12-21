@@ -38,6 +38,26 @@ Tem cerca de 40 deteções, entre elas:
 
 As deteções estão mapeadas para MITRE ATT&CK, com CVE e IOCs associados.
 
+## Em funcionamento
+
+Capturas de ecrã tiradas com o `index.html` a analisar [`exemplos/captura-sintetica.pcap`](exemplos/captura-sintetica.pcap), uma captura **sintética** de 2933 pacotes gerada por [`exemplos/gerar_captura_sintetica.py`](exemplos/gerar_captura_sintetica.py). Contém um varrimento de portas, brute force SSH, beaconing HTTP, túnel DNS e credenciais Telnet em claro. Não são tráfego real.
+
+**Visão geral:** prioridade P1, índice de compromisso 66/100 e 6 alertas.
+
+![Visão geral com prioridade P1 e índice de compromisso 66 de 100](docs/img/01-visao-geral.jpg)
+
+**Alertas:** o varrimento vertical é detetado com as portas abertas descobertas (22, 80 e 445) e as técnicas ATT&CK associadas.
+
+![Alerta de varrimento de portas com evidência por pacote](docs/img/02-alertas.jpg)
+
+**MITRE ATT&CK:** 10 técnicas em 5 táticas, cada uma ligada aos alertas que a suportam.
+
+![Cobertura MITRE ATT&CK](docs/img/03-mitre-attck.jpg)
+
+**Regras SIEM:** regras Suricata, Sigma, Elastic, Wazuh e Zeek geradas a partir dos alertas. A página avisa que ainda não foram testadas.
+
+![Regras SIEM geradas](docs/img/04-regras-siem.jpg)
+
 ## O que gera
 
 * Índice de compromisso, prioridade de incidente, kill chain e plano de resposta.
@@ -50,6 +70,8 @@ As deteções estão mapeadas para MITRE ATT&CK, com CVE e IOCs associados.
 ```text
 pcap-analyzer/
 ├── index.html   aplicação completa (interface, leitor de capturas, deteções e exportações)
+├── docs/img/    capturas de ecrã usadas neste README
+├── exemplos/    captura sintética de demonstração e o script que a gera
 ├── LICENSE
 └── README.md
 ```
@@ -57,7 +79,7 @@ pcap-analyzer/
 ## Limitações
 
 * As regras geradas ainda não foram validadas contra um Suricata, Zeek ou SIEM real.
-* Só foi testado o arranque e um varrimento de portas simulado.
+* Foi testado com a captura sintética de `exemplos/`. Não há testes automáticos.
 * Capturas comprimidas (gzip) e formatos proprietários não são suportados. É preciso descomprimir antes.
 
 ## Licença
