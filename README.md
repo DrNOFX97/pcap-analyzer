@@ -1,5 +1,7 @@
 # PCAP Analyzer 2.0
 
+**Português** · [English (UK)](README.en.md)
+
 <p align="center">
   <img src="https://img.shields.io/badge/HTML5-FICHEIRO_UNICO-E34F26?style=flat-square&logo=html5&logoColor=white" alt="HTML5, ficheiro único">
   <img src="https://img.shields.io/badge/JAVASCRIPT-SEM_DEPENDENCIAS-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript, sem dependências">
@@ -15,6 +17,8 @@ Analisador de capturas PCAP e PCAPNG que corre todo no browser, num único fiche
 
 1. Abrir a versão online em https://drnofx97.github.io/pcap-analyzer/ ou, em alternativa, abrir o `index.html` localmente no browser.
 2. Arrastar ou escolher uma captura (`.pcap`, `.pcapng` ou `.cap`).
+
+Há também uma versão da interface em inglês (Reino Unido): https://drnofx97.github.io/pcap-analyzer/en/ (ficheiro `en/index.html`).
 
 ## O que deteta
 
@@ -69,11 +73,13 @@ Capturas de ecrã tiradas com o `index.html` a analisar [`exemplos/captura-sinte
 
 ```text
 pcap-analyzer/
-├── index.html   aplicação completa (interface, leitor de capturas, deteções e exportações)
-├── docs/img/    capturas de ecrã usadas neste README
-├── exemplos/    captura sintética de demonstração e o script que a gera
+├── index.html       aplicação completa (interface, leitor de capturas, deteções e exportações)
+├── en/index.html    versão em inglês (Reino Unido) da mesma aplicação
+├── docs/img/        capturas de ecrã usadas nos README (docs/img/en/ para as em inglês)
+├── exemplos/        captura sintética de demonstração e o script que a gera
 ├── LICENSE
-└── README.md
+├── README.md        README em português
+└── README.en.md     README em inglês
 ```
 
 ## Limitações
