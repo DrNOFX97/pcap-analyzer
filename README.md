@@ -13,7 +13,7 @@ Analisador de capturas PCAP e PCAPNG que corre todo no browser, num único fiche
 
 ## Como usar
 
-1. Abrir o `index.html` no browser.
+1. Abrir a versão online em https://drnofx97.github.io/pcap-analyzer/ ou, em alternativa, abrir o `index.html` localmente no browser.
 2. Arrastar ou escolher uma captura (`.pcap`, `.pcapng` ou `.cap`).
 
 ## O que deteta
