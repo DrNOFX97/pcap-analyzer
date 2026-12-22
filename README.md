@@ -80,6 +80,7 @@ A página tem uma Content-Security-Policy que proíbe qualquer pedido de rede (`
 * Regras Suricata, Zeek, Sigma, KQL e Elastic.
 * Exportação em zip, CSV de IOCs, linha temporal e relatório JSON.
 * Fluxos TCP reconstruídos e ficheiros extraídos de HTTP, com lista em CSV e ZIP.
+* Leitura por janelas, para abrir capturas grandes sem as carregar inteiras.
 * Impressão em PDF.
 
 ## Estrutura do projeto
@@ -100,7 +101,7 @@ pcap-analyzer/
 * As regras geradas ainda não foram validadas contra um Suricata, Zeek ou SIEM real.
 * Foi testado com as capturas sintéticas de `exemplos/`. Não há testes automáticos.
 * A extração de ficheiros só cobre HTTP/1.x em claro. Não extrai HTTPS, HTTP/2, uploads nem SMB ou FTP.
-* O seguir fluxo e a extração leem a captura inteira em memória e cortam cada sentido aos 64 MB. Não foram testados com capturas muito grandes.
+* Capturas até 1 GB ficam inteiras em memória. As maiores são lidas por janelas de 32 MB e só se guardam os metadados dos pacotes: os bytes (hex, seguir fluxo, extração) são lidos do ficheiro quando são precisos, por isso o ficheiro tem de continuar no mesmo sítio. A análise pára aos 2,5 milhões de pacotes (aparece o aviso «limitado») e cada sentido de um fluxo é cortado aos 64 MB. Testado com capturas sintéticas: 300 MB (214 mil pacotes) abre em 22 s com cerca de 290 MB de memória JavaScript no máximo. Em 1 GB (1,49 milhões de pacotes) a leitura por janelas levou 159 s e cerca de 1,4 GB, contra 95 s e 2,4 GB com a captura inteira em memória, por isso o limiar está nos 1 GB. Não foi testado acima de 1 GB.
 * Capturas comprimidas (gzip) e formatos proprietários não são suportados. É preciso descomprimir antes.
 
 ## Licença

@@ -80,6 +80,7 @@ The page carries a Content-Security-Policy that forbids any network request (`co
 * Suricata, Zeek, Sigma, KQL and Elastic rules.
 * A zip export, an IOC CSV, a timeline and a JSON report.
 * Reassembled TCP streams and files extracted from HTTP, with a CSV list and a ZIP.
+* Windowed reading, to open large captures without loading them whole.
 * Printing to PDF.
 
 ## Project structure
@@ -104,7 +105,7 @@ pcap-analyzer/
 * The generated rules have not yet been validated against a real Suricata, Zeek or SIEM.
 * It has only been tested with the synthetic captures in `exemplos/`. There are no automated tests.
 * File extraction only covers cleartext HTTP/1.x. It does not extract HTTPS, HTTP/2, uploads, SMB or FTP.
-* Follow stream and extraction read the whole capture into memory and cut each direction at 64 MB. They have not been tested with very large captures.
+* Captures up to 1 GB are kept whole in memory. Larger ones are read in 32 MB windows and only the packet metadata is kept: the bytes (hex, follow stream, extraction) are read from the file when needed, so the file must stay where it is. The analysis stops at 2.5 million packets (a “limited” badge appears) and each direction of a stream is cut at 64 MB. Tested with synthetic captures: 300 MB (214,000 packets) opens in 22 s with about 290 MB of JavaScript memory at peak. At 1 GB (1.49 million packets) windowed reading took 159 s and about 1.4 GB, against 95 s and 2.4 GB with the capture held whole in memory, which is why the threshold is 1 GB. Not tested above 1 GB.
 * Compressed captures (gzip) and proprietary formats are not supported. Decompress them first.
 * In the English version, the text of the generated rule files (Suricata, Sigma, Elastic, Wazuh, Zeek, README and `test.sh`) is also in English, and the package folders use English names (`containment/`, `report/`).
 
