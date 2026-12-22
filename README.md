@@ -62,11 +62,24 @@ Capturas de ecrã tiradas com o `index.html` a analisar [`exemplos/captura-sinte
 
 ![Regras SIEM geradas](docs/img/04-regras-siem.jpg)
 
+**Seguir fluxo TCP:** reconstrói a conversa a partir dos segmentos (retransmissões descartadas, fora de ordem reordenados) e mostra os dois sentidos a cores, em ASCII ou hex. Assinala as lacunas quando a captura perdeu pacotes.
+
+![Fluxo TCP reconstruído com os dois sentidos a cores](docs/img/06-fluxo-tcp.jpg)
+
+**Ficheiros:** extrai os ficheiros transferidos por HTTP em claro (descomprime gzip e deflate), com SHA-256, tipo real pelos primeiros bytes e avisos, por exemplo quando o tipo declarado não coincide com o conteúdo. Os downloads levam a extensão `.bin`. Estas capturas usam [`exemplos/captura-ficheiros.pcap`](exemplos/captura-ficheiros.pcap), gerada por [`exemplos/gerar_captura_ficheiros.py`](exemplos/gerar_captura_ficheiros.py); os «ficheiros» são inofensivos.
+
+![Ficheiros extraídos de HTTP](docs/img/05-ficheiros.jpg)
+
+## Privacidade
+
+A página tem uma Content-Security-Policy que proíbe qualquer pedido de rede (`connect-src 'none'`, sem imagens, fontes, frames nem formulários externos), por isso a afirmação «nada sai da máquina» é verificável no código e aplicada pelo browser. Os scripts continuam inline (`'unsafe-inline'`), pelo que a política impede o envio de dados mas não substitui rever o código. Os links externos (MITRE, NVD, VirusTotal) só abrem quando se clica e não enviam o endereço da página (`no-referrer`).
+
 ## O que gera
 
 * Índice de compromisso, prioridade de incidente, kill chain e plano de resposta.
 * Regras Suricata, Zeek, Sigma, KQL e Elastic.
 * Exportação em zip, CSV de IOCs, linha temporal e relatório JSON.
+* Fluxos TCP reconstruídos e ficheiros extraídos de HTTP, com lista em CSV e ZIP.
 * Impressão em PDF.
 
 ## Estrutura do projeto
@@ -76,7 +89,7 @@ pcap-analyzer/
 ├── index.html       aplicação completa (interface, leitor de capturas, deteções e exportações)
 ├── en/index.html    versão em inglês (Reino Unido) da mesma aplicação
 ├── docs/img/        capturas de ecrã usadas nos README (docs/img/en/ para as em inglês)
-├── exemplos/        captura sintética de demonstração e o script que a gera
+├── exemplos/        capturas sintéticas de demonstração e os scripts que as geram
 ├── LICENSE
 ├── README.md        README em português
 └── README.en.md     README em inglês
@@ -85,7 +98,9 @@ pcap-analyzer/
 ## Limitações
 
 * As regras geradas ainda não foram validadas contra um Suricata, Zeek ou SIEM real.
-* Foi testado com a captura sintética de `exemplos/`. Não há testes automáticos.
+* Foi testado com as capturas sintéticas de `exemplos/`. Não há testes automáticos.
+* A extração de ficheiros só cobre HTTP/1.x em claro. Não extrai HTTPS, HTTP/2, uploads nem SMB ou FTP.
+* O seguir fluxo e a extração leem a captura inteira em memória e cortam cada sentido aos 64 MB. Não foram testados com capturas muito grandes.
 * Capturas comprimidas (gzip) e formatos proprietários não são suportados. É preciso descomprimir antes.
 
 ## Licença

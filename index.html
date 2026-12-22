@@ -2,6 +2,9 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PCAP Analyzer 2.0 · análise de PCAP no browser com MITRE ATT&amp;CK e regras SIEM</title>
 <meta name="description" content="Analisador de capturas PCAP e PCAPNG que corre no browser, sem instalação nem envio de dados. Deteta varrimentos, brute force, beaconing, túneis DNS e exfiltração, mapeia para MITRE ATT&amp;CK e gera regras Suricata, Sigma, Zeek e Elastic.">
@@ -104,7 +107,7 @@ fieldset.fg{border:0;border-top:1px solid var(--bd);margin:12px 0 0;padding:9px 
 
 main{min-width:0;padding:14px 20px 40px}
 #tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:16px;overflow-x:auto}
-.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:9px 13px;font-weight:500;white-space:nowrap;color:var(--muted)}
+.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:9px 11px;font-weight:500;white-space:nowrap;color:var(--muted)}
 .tab.on{color:var(--txt);border-bottom-color:var(--acc2);font-weight:650}
 .pill{background:var(--hov);border-radius:3px;padding:0 6px;font-size:11px;margin-left:5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--rad);padding:14px 16px;margin-bottom:14px;min-width:0}
@@ -204,6 +207,13 @@ button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-t);
 button.primary:hover:not(:disabled){background:var(--acc);border-color:var(--acc);filter:brightness(1.07)}
 button.linkish{background:none;border:0;padding:0;color:var(--acc2);font-size:12px}
 button.linkish:hover:not(:disabled){background:none;text-decoration:underline}
+dialog.dlg{border:1px solid var(--bd);border-radius:var(--rad);background:var(--card);color:var(--txt);padding:0;width:min(1100px,94vw);max-height:90vh;overflow:auto}
+dialog.dlg::backdrop{background:rgba(0,0,0,.5)}
+.dlg-in{padding:14px 18px}
+pre.stream{background:var(--bg);border:1px solid var(--bd);border-radius:var(--rad-s);padding:10px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;max-height:40vh;margin:10px 0;white-space:pre-wrap;word-break:break-all}
+.st-c{background:var(--sev-high-bg)}.st-s{background:var(--sev-low-bg)}.st-gap{color:var(--sev-critical);font-weight:650}.lg{padding:1px 7px;border-radius:var(--rad-l)}
+.warnbox{border:1px solid var(--sev-medium);background:var(--sev-medium-bg);border-radius:var(--rad-s);padding:8px 12px;font-size:13px;margin:8px 0}
+label.cb.inl{display:inline-flex;margin-left:14px;vertical-align:middle}
 input[type=text],textarea,select{font:inherit;color:var(--txt);background:var(--bg);border:1px solid var(--bd);border-radius:var(--rad-s);padding:6px 8px}
 input[type=text]:focus,textarea:focus,select:focus{border-color:var(--acc2);outline:none}
 select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
@@ -1037,7 +1047,7 @@ function decodeL4(ctx, p, proto, o, end) {
     if (end - o < 20) { p.proto = 'TCP'; p.info = 'Truncado'; return; }
     p.proto = 'TCP'; p.sp = dv.getUint16(o); p.dp = dv.getUint16(o + 2);
     const seq = dv.getUint32(o + 4), ack = dv.getUint32(o + 8), doff = (u8[o + 12] >> 4) * 4;
-    p.fl = u8[o + 13]; const win = dv.getUint16(o + 14);
+    p.fl = u8[o + 13]; const win = dv.getUint16(o + 14); p.seq = seq;
     p.po = o + doff; p.pl = Math.max(0, end - p.po);
     p.app = PORTNAME[p.dp] || PORTNAME[p.sp] || '';
     const fs = []; if (p.fl & 2) fs.push('SYN'); if (p.fl & 16) fs.push('ACK'); if (p.fl & 1) fs.push('FIN'); if (p.fl & 4) fs.push('RST'); if (p.fl & 8) fs.push('PSH'); if (p.fl & 32) fs.push('URG');
@@ -2694,7 +2704,7 @@ function chartGraph(nodes, edges, flagged) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const A = { ctx: null, full: null, fs: null, fp: [], mask: null, findings: [], iocs: [], idx: null, file: null, filt: null, tab: 'overview', sub: 'dns', page: 0, sel: 0, sort: {}, reveal: false, dirty: new Set(), tl: 'p', flagPk: new Map(), allIoc: false, hexAll: false, cfg: null, caso: '', rsel: new Set(), names: new Map(), prio: null, pack: null, rzFmt: 'suricata', rzPar: false, rzWrap: false, defang: false, tlInfo: false, loadedAt: null, oneDay: true };
-const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['export', 'Exportar']];
+const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['files', 'Ficheiros'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['export', 'Exportar']];
 const PAGE = 200;
 const sevColor = s => 'var(--sev-' + s + ')';
 const sevBadge = s => `<span class="badge sev-${s}">${SEV[s].l}</span>`;
@@ -2747,7 +2757,7 @@ async function handleFile(file) {
     const sha = await sha256(buf);
     A.ctx = ctx; A.full = full; A.findings = findings; A.iocs = collectIocs(findings, full); A.idx = compromiseIndex(findings);
     markWeakJa3(A.iocs, ctx, findings); A.names = buildNames(ctx); A.prio = incidentPriority(findings);
-    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.rzFmt = 'suricata';
+    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
     A.oneDay = new Date(full.t0 * 1000).toISOString().slice(0, 10) === new Date(full.t1 * 1000).toISOString().slice(0, 10);
     A.file = { name: file.name, size: file.size, sha };
     A.flagPk = new Map(); for (const f of findings) for (const e of f.ev) { const o = A.flagPk.get(e.n); if (!o || SEV[f.sev].o < SEV[o].o) A.flagPk.set(e.n, f.sev); }
@@ -2842,6 +2852,7 @@ function onChange(e) {
   if (t.matches('#filters input[type=checkbox], #f-t0, #f-t1')) { if (t.matches('input[data-f="sev"], input[data-f="cat"]')) { readFilters(); A.dirty.add('alerts'); renderTab(A.tab); } else scheduleFilters(); }
   else if (t.matches('[name=tlm]')) { A.tl = t.value; A.dirty.add('overview'); renderTab('overview'); }
   else if (t.id === 'reveal') { A.reveal = t.checked; A.dirty.add('proto'); renderTab(A.tab); }
+  else if (t.id === 'files-risk') { A.fileRisk = t.checked; A.dirty.add('files'); renderTab('files'); }
   else if (t.id === 'allioc') { A.allIoc = t.checked; A.dirty.add('iocs'); renderTab('iocs'); }
   else if (t.id === 'defang') { A.defang = t.checked; A.dirty.add('iocs'); renderTab('iocs'); }
   else if (t.id === 'tlinfo') { A.tlInfo = t.checked; A.dirty.add('incident'); renderTab('incident'); }
@@ -2851,7 +2862,7 @@ function onChange(e) {
 }
 function onInput(e) { if (e.target.id === 'f-text') scheduleFilters(); else if (e.target.id === 'goto') { /* só no Enter */ } }
 function onClick(e) {
-  const el = e.target.closest('[data-tab],[data-sub],[data-goto],[data-sel],[data-sort],[data-act],[data-flow],[data-find],[data-pg]');
+  const el = e.target.closest('[data-tab],[data-sub],[data-goto],[data-sel],[data-sort],[data-act],[data-flow],[data-follow],[data-fdl],[data-find],[data-pg]');
   if (!el) return;
   const d = el.dataset;
   if (d.tab) return showTab(d.tab);
@@ -2860,10 +2871,14 @@ function onClick(e) {
   if (d.sel) { A.sel = +d.sel; A.dirty.add('packets'); return renderTab('packets'); }
   if (d.sort) { e.preventDefault(); const [id, k] = d.sort.split(':'); const s = A.sort[id]; A.sort[id] = { k, d: s && s.k === k ? -s.d : -1 }; A.dirty.add(A.tab); return renderTab(A.tab); }
   if (d.pg) { A.page = Math.max(0, A.page + (+d.pg)); A.dirty.add('packets'); return renderTab('packets'); }
+  if (d.follow) { e.preventDefault(); const [a, sp, b, dp] = d.follow.split('|'); return showStream(a, +sp, b, +dp); }
+  if (d.fdl) { e.preventDefault(); return filesAct('fdl', d.fdl); }
   if (d.flow) { const [a, sp, b, dp] = d.flow.split('|'); $('#f-text').value = 'ip:' + a + ' ip:' + b + (dp ? ' port:' + dp : ''); applyFilters(); return showTab('packets'); }
   if (d.find) { e.preventDefault(); showTab('alerts'); const n = document.getElementById('f-' + d.find); if (n) { n.open = true; n.scrollIntoView({ block: 'center' }); n.classList.add('flash'); setTimeout(() => n.classList.remove('flash'), 1500); } return; }
   if (d.act) {
     if (d.act === 'reset') return resetFilters();
+    if (d.act.startsWith('st-')) return streamAct(d);
+    if (d.act === 'files-zip' || d.act === 'files-csv') return filesAct(d.act);
     if (d.act === 'all' || d.act === 'none') { $$(`input[data-f="${d.g}"]`).forEach(i => i.checked = d.act === 'all'); return (d.g === 'sev' || d.g === 'cat') ? (readFilters(), A.dirty.add('alerts'), renderTab(A.tab)) : scheduleFilters(); }
     if (d.act === 'hexall') { A.hexAll = !A.hexAll; A.dirty.add('packets'); return renderTab('packets'); }
     if (d.act === 'go') { const v = parseInt($('#goto').value, 10); if (v) gotoPacket(v); return; }
@@ -2901,7 +2916,7 @@ function renderTab(t, force) {
   const el = $('#p-' + t); if (!el) return;
   if (!force && !A.dirty.has(t)) return;
   A.dirty.delete(t);
-  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, proto: rProto, iocs: rIocs, rules: rRules, mitre: rMitre, cve: rCve, export: rExport }[t];
+  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, files: rFiles, proto: rProto, iocs: rIocs, rules: rRules, mitre: rMitre, cve: rCve, export: rExport }[t];
   el.innerHTML = fn();
 }
 
@@ -2984,8 +2999,324 @@ function pktDetail(p) {
   const related = A.findings.filter(f => f.ev.some(e => e.n === p.n));
   const bytes = A.ctx.u8.subarray(p.off, p.off + p.cap), lim = A.hexAll ? bytes.length : Math.min(bytes.length, 512);
   let hex = ''; for (let i = 0; i < lim; i += 16) { let h = '', a = ''; for (let j = 0; j < 16; j++) { if (i + j < lim) { const b = bytes[i + j]; h += HEX[b] + ' '; a += b >= 32 && b < 127 ? esc(String.fromCharCode(b)) : '.'; } else h += '   '; if (j === 7) h += ' '; } hex += i.toString(16).padStart(4, '0') + '  ' + h + ' ' + a + '\n'; }
-  return `<section class="card detail"><h3>Pacote #${p.n}</h3><dl class="meta">${rows.map(r => `<dt>${esc(r[0])}</dt><dd class="mono sm">${esc(r[1])}</dd>`).join('')}${related.length ? `<dt>Alertas</dt><dd>${related.map(f => sevBadge(f.sev) + ` <a href="#" data-find="${f.id}">${esc(f.title)}</a>`).join('<br>')}</dd>` : ''}</dl>
+  return `<section class="card detail"><div class="card-h"><h3>Pacote #${p.n}</h3>${p.proto === 'TCP' ? `<button type="button" data-follow="${esc(p.src + '|' + p.sp + '|' + p.dst + '|' + p.dp)}">Seguir fluxo TCP</button>` : ''}</div><dl class="meta">${rows.map(r => `<dt>${esc(r[0])}</dt><dd class="mono sm">${esc(r[1])}</dd>`).join('')}${related.length ? `<dt>Alertas</dt><dd>${related.map(f => sevBadge(f.sev) + ` <a href="#" data-find="${f.id}">${esc(f.title)}</a>`).join('<br>')}</dd>` : ''}</dl>
   <pre class="hex">${hex}</pre>${bytes.length > 512 ? `<button type="button" data-act="hexall">${A.hexAll ? 'Mostrar só os primeiros 512 bytes' : 'Mostrar todos os ' + bytes.length + ' bytes'}</button>` : ''}</section>`;
+}
+
+/* ---------- Fluxos TCP: reconstrução, seguir fluxo e extração de ficheiros ---------- */
+const STREAM_MAX = 64 * 1048576, GAP_FILL_MAX = 1048576, DISPLAY_MAX = 200000, FILES_MAX = 5000;
+function flowPackets(a, sp, b, dp) {
+  return A.ctx.pkts.filter(p => p.proto === 'TCP' && ((p.src === a && p.sp === sp && p.dst === b && p.dp === dp) || (p.src === b && p.sp === dp && p.dst === a && p.dp === sp)));
+}
+function catBytes(parts, total) { const o = new Uint8Array(total); let k = 0; for (const x of parts) { o.set(x, k); k += x.length; } return o; }
+/* Junta os segmentos de cada sentido por número de sequência: descarta retransmissões e marca as lacunas. */
+function reassemble(pkts) {
+  const u8 = A.ctx.u8;
+  const first = pkts.find(p => (p.fl & 18) === 2) || pkts[0];
+  const cs = first.src, cp = first.sp;
+  const dirs = [0, 1].map(() => ({ segs: [], gaps: [], keep: [], data: new Uint8Array(0), bytes: 0, trunc: false }));
+  for (const p of pkts) {
+    if (p.fl & 4) continue;
+    const D = dirs[(p.src === cs && p.sp === cp) ? 0 : 1], syn = (p.fl & 2) ? 1 : 0;
+    if (D.base === undefined) D.base = p.seq + syn;
+    if (p.pl > 0) D.segs.push({ rel: (p.seq + syn - D.base) | 0, po: p.po, len: p.pl, n: p.n });
+  }
+  for (const D of dirs) {
+    D.segs.sort((x, y) => x.rel - y.rel || x.n - y.n);
+    let next = null, total = 0;
+    for (const s of D.segs) {
+      if (total >= STREAM_MAX) { D.trunc = true; break; }
+      if (next === null) next = s.rel;
+      const end = s.rel + s.len;
+      if (end <= next) continue;
+      let skip = 0, gap = 0;
+      if (s.rel > next) { gap = s.rel - next; const fill = Math.min(gap, GAP_FILL_MAX); D.gaps.push({ from: total, to: total + fill, missing: gap, n: s.n }); total += fill; }
+      else skip = next - s.rel;
+      D.keep.push({ n: s.n, at: total, po: s.po + skip, len: s.len - skip, gap });
+      total += s.len - skip; next = end;
+    }
+    D.data = new Uint8Array(total);
+    for (const k of D.keep) D.data.set(u8.subarray(k.po, k.po + k.len), k.at);
+    D.bytes = total - D.gaps.reduce((a, g) => a + (g.to - g.from), 0);
+  }
+  return { client: { ip: cs, port: cp }, server: { ip: first.dst, port: first.dp }, dirs };
+}
+function pktAt(D, off) {
+  let lo = 0, hi = D.keep.length - 1, r = D.keep.length ? D.keep[0].n : 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (D.keep[m].at <= off) { r = D.keep[m].n; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+function streamChunks(R) {
+  const all = [];
+  R.dirs.forEach((D, d) => D.keep.forEach(k => all.push({ d, n: k.n, at: k.at, len: k.len, gap: k.gap, D })));
+  all.sort((a, b) => a.n - b.n);
+  const out = [];
+  for (const k of all) {
+    const last = out[out.length - 1];
+    if (last && last.d === k.d && !k.gap && last.at + last.len === k.at) last.len += k.len; else out.push(Object.assign({}, k));
+  }
+  return out;
+}
+function asciiDump(b) {
+  let s = '';
+  for (let i = 0; i < b.length; i++) { const x = b[i]; if (x === 13) continue; s += x === 10 ? '\n' : x === 9 ? '\t' : (x >= 32 && x < 127) ? String.fromCharCode(x) : '.'; }
+  return esc(s);
+}
+function hexDump(b, base) {
+  let s = '';
+  for (let i = 0; i < b.length; i += 16) {
+    let h = '', a = '';
+    for (let j = 0; j < 16; j++) { if (i + j < b.length) { const x = b[i + j]; h += HEX[x] + ' '; a += x >= 32 && x < 127 ? String.fromCharCode(x) : '.'; } else h += '   '; if (j === 7) h += ' '; }
+    s += (base + i).toString(16).padStart(8, '0') + '  ' + h + ' ' + a + '\n';
+  }
+  return esc(s);
+}
+function streamHtml(R, mode) {
+  let shown = 0, h = '';
+  for (const c of streamChunks(R)) {
+    if (shown >= DISPLAY_MAX) { h += '<span class="muted">… limite de visualização atingido. Guarde o fluxo para ver tudo.</span>'; break; }
+    if (c.gap) h += `<span class="st-gap">[… ${fmtNum(c.gap)} bytes em falta …]</span>\n`;
+    const len = Math.min(c.len, DISPLAY_MAX - shown), b = c.D.data.subarray(c.at, c.at + len); shown += len;
+    h += `<span class="${c.d ? 'st-s' : 'st-c'}">` + (mode === 'hex' ? hexDump(b, c.at) : asciiDump(b)) + '</span>';
+  }
+  return h || '<span class="muted">Este fluxo não tem dados de aplicação.</span>';
+}
+function streamPanel() {
+  const S = A.stream, R = S.R, [c, s] = R.dirs, gaps = c.gaps.length + s.gaps.length;
+  const tls = R.dirs.some(D => D.data.length > 5 && D.data[0] >= 20 && D.data[0] <= 24 && D.data[1] === 3 && D.data[2] <= 4);
+  const mb = (m, l) => `<button type="button" class="${S.mode === m ? 'primary' : ''}" data-act="st-mode" data-v="${m}">${l}</button>`;
+  return `<div class="dlg-in"><div class="card-h"><h3>Fluxo TCP ${esc(R.client.ip + ':' + R.client.port)} → ${esc(R.server.ip + ':' + R.server.port)}</h3><div class="pager">${mb('ascii', 'ASCII')}${mb('hex', 'Hex')}<button type="button" data-act="st-close">Fechar</button></div></div>
+  <p class="muted sm"><span class="st-c lg">cliente → servidor</span> ${fmtBytes(c.bytes)} · <span class="st-s lg">servidor → cliente</span> ${fmtBytes(s.bytes)} · ${fmtNum(S.n)} pacotes. As retransmissões são descartadas e os segmentos fora de ordem são reordenados pelo número de sequência.</p>
+  ${tls ? '<div class="warnbox">Este fluxo parece TLS: o conteúdo está cifrado e só se vê o handshake e bytes ilegíveis.</div>' : ''}
+  ${gaps ? `<div class="warnbox">Faltam segmentos neste fluxo (${gaps} lacuna${gaps > 1 ? 's' : ''}): a captura perdeu pacotes ou foi truncada (snaplen). Os bytes em falta aparecem assinalados na vista e vão a zeros nos ficheiros guardados.</div>` : ''}
+  ${(c.trunc || s.trunc) ? `<div class="warnbox">O fluxo excede ${fmtBytes(STREAM_MAX)} por sentido e foi cortado.</div>` : ''}
+  <pre class="stream">${streamHtml(R, S.mode)}</pre>
+  <div class="exp"><button type="button" data-act="st-dl" data-v="0" ${c.data.length ? '' : 'disabled'}>Guardar cliente → servidor (.bin)</button><button type="button" data-act="st-dl" data-v="1" ${s.data.length ? '' : 'disabled'}>Guardar servidor → cliente (.bin)</button></div></div>`;
+}
+function showStream(a, sp, b, dp) {
+  const pk = flowPackets(a, sp, b, dp); if (!pk.length) return;
+  A.stream = { R: reassemble(pk), mode: 'ascii', n: pk.length, key: [a, sp, b, dp] };
+  let dlg = document.getElementById('stream-dlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'stream-dlg'; dlg.className = 'dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
+  dlg.innerHTML = streamPanel();
+  if (!dlg.open) dlg.showModal();
+}
+function streamAct(d) {
+  const dlg = document.getElementById('stream-dlg');
+  if (d.act === 'st-close') return dlg && dlg.close();
+  if (!A.stream) return;
+  if (d.act === 'st-mode') { A.stream.mode = d.v; if (dlg) dlg.innerHTML = streamPanel(); return; }
+  if (d.act === 'st-dl') {
+    const [a, sp, b, dp] = A.stream.key, tag = a + '_' + sp + '_' + b + '_' + dp;
+    dl('fluxo_' + tag.replace(/[^0-9A-Za-z._-]/g, '_') + (d.v === '0' ? '_cliente-servidor' : '_servidor-cliente') + '.bin', A.stream.R.dirs[+d.v].data, 'application/octet-stream');
+  }
+}
+
+/* --- HTTP sobre fluxos reconstruídos --- */
+function findHdrEnd(u8, pos) {
+  const lim = Math.min(u8.length - 3, pos + 65536);
+  for (let i = pos; i < lim; i++) if (u8[i] === 13 && u8[i + 1] === 10 && u8[i + 2] === 13 && u8[i + 3] === 10) return i;
+  return -1;
+}
+function parseHead(u8, pos, he) {
+  const lines = LATIN1.decode(u8.subarray(pos, he)).split('\r\n'), h = {};
+  for (let i = 1; i < lines.length; i++) { const c = lines[i].indexOf(':'); if (c > 0) h[lines[i].slice(0, c).trim().toLowerCase()] = lines[i].slice(c + 1).trim(); }
+  return { line: lines[0], h };
+}
+function dechunk(u8, pos) {
+  const parts = []; let o = pos, total = 0;
+  const fin = ok => ({ data: catBytes(parts, total), end: ok === true ? o : u8.length, ok });
+  for (;;) {
+    let e = o; while (e < u8.length && e < o + 24 && u8[e] !== 10) e++;
+    if (e >= u8.length || u8[e] !== 10) return fin(false);
+    const sz = parseInt(LATIN1.decode(u8.subarray(o, e)).split(';')[0].trim(), 16);
+    if (!(sz >= 0)) return fin(false);
+    o = e + 1;
+    if (sz === 0) {
+      if (u8[o] === 13 && u8[o + 1] === 10) o += 2;
+      else { const he = findHdrEnd(u8, o - 2); o = he < 0 ? u8.length : he + 4; }
+      return fin(true);
+    }
+    if (o + sz > u8.length) { parts.push(u8.subarray(o)); total += u8.length - o; return fin(false); }
+    parts.push(u8.subarray(o, o + sz)); total += sz; o += sz + 2;
+  }
+}
+/* Percorre as mensagens HTTP/1.x de um sentido. Para respostas, emparelha com os pedidos pela ordem. */
+function parseHttpStream(D, isResp, reqs) {
+  const u8 = D.data, out = []; let pos = 0, ri = 0;
+  while (pos < u8.length && out.length < 20000) {
+    while (pos < u8.length && (u8[pos] === 13 || u8[pos] === 10)) pos++;
+    const he = findHdrEnd(u8, pos); if (he < 0) break;
+    const { line, h } = parseHead(u8, pos, he), bs = he + 4, msg = { line, h, bs, ok: true, body: new Uint8Array(0), end: bs };
+    const chunked = /chunked/i.test(h['transfer-encoding'] || ''), hasCl = /^\d+$/.test(h['content-length'] || '');
+    if (isResp) {
+      const m = /^HTTP\/1\.[01] (\d{3})/.exec(line); if (!m) break;
+      msg.status = +m[1];
+      if (msg.status >= 200) msg.req = reqs[ri++];
+      msg.noBody = msg.status < 200 || msg.status === 204 || msg.status === 304 || (msg.req && msg.req.method === 'HEAD');
+    } else {
+      const m = /^(\S+) (\S+) HTTP\/1\.[01]$/.exec(line); if (!m) break;
+      msg.method = m[1]; msg.path = m[2]; msg.host = h.host || '';
+      msg.noBody = !chunked && !hasCl;
+    }
+    if (!msg.noBody) {
+      if (chunked) { const r = dechunk(u8, bs); msg.body = r.data; msg.end = r.end; msg.ok = r.ok; }
+      else if (hasCl) { const cl = +h['content-length']; msg.end = Math.min(u8.length, bs + cl); msg.body = u8.subarray(bs, msg.end); msg.ok = bs + cl <= u8.length; }
+      else if (isResp) { msg.end = u8.length; msg.body = u8.subarray(bs); msg.toClose = true; }
+    }
+    msg.gap = D.gaps.some(g => g.from < msg.end && g.to > bs);
+    out.push(msg);
+    if (msg.end <= pos) break;
+    pos = msg.end;
+  }
+  return out;
+}
+async function inflateBytes(u8, fmt) {
+  const ds = new DecompressionStream(fmt), w = ds.writable.getWriter();
+  w.write(u8).catch(() => {}); w.close().catch(() => {});
+  const rd = ds.readable.getReader(), parts = []; let total = 0;
+  for (;;) { const r = await rd.read(); if (r.done) break; total += r.value.length; if (total > 134217728) { rd.cancel(); throw new Error('limite'); } parts.push(r.value); }
+  return catBytes(parts, total);
+}
+const MAGIC = [
+  [[0x4d, 0x5a], 'Executável Windows (PE)', 3], [[0x7f, 0x45, 0x4c, 0x46], 'Executável Linux (ELF)', 3],
+  [[0xfe, 0xed, 0xfa, 0xce], 'Executável macOS (Mach-O)', 3], [[0xfe, 0xed, 0xfa, 0xcf], 'Executável macOS (Mach-O)', 3],
+  [[0xce, 0xfa, 0xed, 0xfe], 'Executável macOS (Mach-O)', 3], [[0xcf, 0xfa, 0xed, 0xfe], 'Executável macOS (Mach-O)', 3],
+  [[0xca, 0xfe, 0xba, 0xbe], 'Java class / Mach-O universal', 3], [[0x4c, 0, 0, 0, 1, 0x14, 2, 0], 'Atalho Windows (LNK)', 3],
+  [[0x50, 0x4b, 3, 4], 'Arquivo ZIP (ZIP, JAR, APK, Office)', 2], [[0x52, 0x61, 0x72, 0x21], 'Arquivo RAR', 2],
+  [[0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], 'Arquivo 7-Zip', 2], [[0x4d, 0x53, 0x43, 0x46], 'Arquivo CAB', 2], [[0x1f, 0x8b], 'Arquivo gzip', 1],
+  [[0x25, 0x50, 0x44, 0x46], 'Documento PDF', 2], [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], 'Documento Office antigo ou MSI', 2],
+  [[0x23, 0x21], 'Script (#!)', 2], [[0, 0x61, 0x73, 0x6d], 'WebAssembly', 2],
+  [[0x89, 0x50, 0x4e, 0x47], 'Imagem PNG', 0], [[0xff, 0xd8, 0xff], 'Imagem JPEG', 0], [[0x47, 0x49, 0x46, 0x38], 'Imagem GIF', 0], [[0x49, 0x44, 0x33], 'Áudio MP3', 0],
+];
+function sniffFile(b) {
+  for (const [sig, t, r] of MAGIC) {
+    if (b.length < sig.length || !sig.every((x, i) => b[i] === x)) continue;
+    if (sig[0] === 0x4d && sig[1] === 0x5a && b.length < 64) continue;
+    return { t, r, txt: sig[0] === 0x23 };
+  }
+  const n = Math.min(b.length, 512); let bin = 0;
+  for (let i = 0; i < n; i++) { const x = b[i]; if (x < 9 || (x > 13 && x < 32)) bin++; }
+  if (n && bin / n < 0.02) {
+    const s = LATIN1.decode(b.subarray(0, n)).trimStart().toLowerCase();
+    if (s.startsWith('<?php')) return { t: 'Script PHP', r: 2, txt: true };
+    if (/powershell|invoke-expression|frombase64string|wscript\.shell|createobject\(|cmd\.exe|certutil/.test(s)) return { t: 'Script suspeito (PowerShell, VBS ou batch)', r: 2, txt: true };
+    if (/^<(!doctype html|html)/.test(s)) return { t: 'HTML', r: 1 };
+    if (s.startsWith('<?xml')) return { t: 'XML', r: 0 };
+    if (/^[\[{]/.test(s)) return { t: 'JSON', r: 0 };
+    return { t: 'Texto', r: 0 };
+  }
+  return { t: 'Binário desconhecido', r: 1 };
+}
+const RISK_EXT = /\.(exe|dll|scr|com|bat|cmd|ps1|psm1|vbs|vbe|js|jse|wsf|hta|msi|jar|lnk|iso|img|docm|xlsm|pptm|apk|sh|elf)$/i;
+function fileNameOf(h, path, id) {
+  let nm = '';
+  const cd = h['content-disposition'] || '';
+  let m = /filename\*\s*=\s*[^']*'[^']*'([^;]+)/i.exec(cd);
+  if (m) { try { nm = decodeURIComponent(m[1].trim()); } catch (e) { nm = m[1]; } }
+  if (!nm) { m = /filename\s*=\s*"?([^";]+)"?/i.exec(cd); if (m) nm = m[1].trim(); }
+  if (!nm) { const seg = String(path || '').split('?')[0].split('#')[0].split('/').filter(Boolean).pop(); if (seg) { try { nm = decodeURIComponent(seg); } catch (e) { nm = seg; } } }
+  nm = nm.replace(/[\\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/^\.+/, '').slice(0, 100);
+  return nm || 'ficheiro_' + id;
+}
+/* Reconstrói os fluxos HTTP em claro e devolve os corpos das respostas 2xx como ficheiros. */
+async function extractFiles() {
+  const ctx = A.ctx, groups = new Map();
+  for (const p of ctx.pkts) {
+    if (p.proto !== 'TCP') continue;
+    const x = p.src + '|' + p.sp, y = p.dst + '|' + p.dp, k = x < y ? x + '#' + y : y + '#' + x;
+    let g = groups.get(k); if (!g) groups.set(k, g = { pk: [], http: false });
+    g.pk.push(p); if (p.app === 'HTTP') g.http = true;
+  }
+  const files = []; let i = 0, flows = 0;
+  const isResp = D => D.data.length > 8 && D.data[0] === 72 && D.data[1] === 84 && D.data[2] === 84 && D.data[3] === 80 && D.data[4] === 47;
+  for (const g of groups.values()) {
+    if (!g.http) continue;
+    if (++i % 20 === 0) { await tick(); if (A.ctx !== ctx) return null; }
+    const R = reassemble(g.pk); flows++;
+    let [Dc, Ds] = R.dirs, cli = R.client, srv = R.server;
+    if (isResp(Dc) && !isResp(Ds)) { [Dc, Ds] = [Ds, Dc]; [cli, srv] = [srv, cli]; }
+    const reqs = parseHttpStream(Dc, false, []), resps = parseHttpStream(Ds, true, reqs);
+    for (const r of resps) {
+      if (files.length >= FILES_MAX) break;
+      if (!(r.status >= 200 && r.status < 300) || !r.body.length) continue;
+      const q = r.req || {}, notes = []; let data = r.body;
+      const ce = (r.h['content-encoding'] || '').toLowerCase().trim();
+      if (ce && ce !== 'identity') {
+        let out = null;
+        if (typeof DecompressionStream !== 'undefined' && (ce === 'gzip' || ce === 'x-gzip')) { try { out = await inflateBytes(data, 'gzip'); } catch (e) { /* corrompido */ } }
+        else if (typeof DecompressionStream !== 'undefined' && ce === 'deflate') { for (const f of ['deflate', 'deflate-raw']) { try { out = await inflateBytes(data, f); break; } catch (e) { /* tenta o seguinte */ } } }
+        if (out) { data = out; notes.push('descomprimido (' + ce + ')'); } else notes.push('não descomprimido (' + ce + ')');
+      }
+      if (r.status === 206) notes.push('resposta parcial (206)');
+      if (!r.ok || r.gap) notes.push('incompleto');
+      if (r.toClose) notes.push('sem Content-Length');
+      const kind = sniffFile(data), name = fileNameOf(r.h, q.path, files.length + 1), ctp = (r.h['content-type'] || '').split(';')[0].trim();
+      let risk = kind.r;
+      if (RISK_EXT.test(name)) { risk = Math.max(risk, 2); if (kind.r < 2) notes.push('extensão de risco'); }
+      if (kind.r >= 2 && !kind.txt && (/^(image|text|audio|video)\//i.test(ctp) || /\.(png|jpe?g|gif|txt|html?|css|ico|svg|json|xml|mp3|mp4)$/i.test(name))) { risk = 3; notes.push('o tipo declarado não coincide com o conteúdo'); }
+      files.push({
+        id: files.length, name, kind: kind.t, risk, size: data.length, ctype: ctp, notes, data, status: r.status,
+        host: q.host || '', path: q.path || '', method: q.method || '',
+        src: srv.ip + ':' + srv.port, dst: cli.ip + ':' + cli.port, n: pktAt(Ds, r.bs), key: [cli.ip, cli.port, srv.ip, srv.port],
+      });
+    }
+  }
+  for (const f of files) f.sha = await sha256(f.data);
+  return { files, flows };
+}
+function startFiles() {
+  if (A.files !== undefined) return;
+  A.files = null;
+  const ctx = A.ctx;
+  extractFiles().then(r => { if (A.ctx !== ctx || r === null) return; A.files = r; A.dirty.add('files'); if (A.tab === 'files') renderTab('files'); })
+    .catch(e => { if (A.ctx !== ctx) return; console.error(e); A.files = { files: [], flows: 0, err: String(e && e.message || e) }; A.dirty.add('files'); if (A.tab === 'files') renderTab('files'); });
+}
+const RISK_SEV = ['info', 'low', 'medium', 'high'];
+const fileUrl = f => (f.host ? f.host : '') + f.path;
+const fileSaveName = f => f.name + '.bin';
+function rFiles() {
+  startFiles();
+  if (!A.files) return '<section class="card"><h3>Ficheiros</h3><p class="muted pad">A reconstruir os fluxos HTTP e a extrair ficheiros…</p></section>';
+  const { files, flows, err } = A.files;
+  const risky = files.filter(f => f.risk >= 2).length, total = files.reduce((a, f) => a + f.size, 0);
+  const shownFiles = A.fileRisk ? files.filter(f => f.risk >= 2) : files;
+  if (!A.sort.files) A.sort.files = { k: 'r', d: -1 };
+  const cols = [
+    { k: 'r', h: 'Tipo', f: f => `<span class="badge sev-${RISK_SEV[f.risk]}">${esc(f.kind)}</span>`, v: f => f.risk },
+    { k: 'n', h: 'Nome', f: f => mono(f.name), v: f => f.name.toLowerCase() },
+    { k: 's', h: 'Tamanho', f: f => fmtBytes(f.size), v: f => f.size, cls: 'r' },
+    { k: 'h', h: 'SHA-256', f: f => `<span class="mono" title="${esc(f.sha)}">${esc(String(f.sha).slice(0, 16))}…</span> <button type="button" class="mini" data-act="copy" data-v="${esc(f.sha)}">copiar</button>`, v: f => f.sha },
+    { k: 'u', h: 'Origem do ficheiro', f: f => mono(fileUrl(f).slice(0, 80) || f.src) + '<br><span class="muted sm">' + esc(f.src + ' → ' + f.dst) + '</span>', v: f => fileUrl(f) },
+    { k: 'o', h: 'Notas', f: f => f.notes.map(x => `<span class="chip">${esc(x)}</span>`).join(' '), v: f => f.notes.length },
+    { k: 'a', h: '', f: f => `${pktLink(f.n)} · <a href="#" data-fdl="${f.id}">guardar .bin</a> · <a href="#" data-follow="${esc(f.key.join('|'))}">fluxo</a> · ${extLink('https://www.virustotal.com/gui/file/' + f.sha, 'VirusTotal')}` },
+  ];
+  return `<section class="card"><div class="card-h"><h3>Ficheiros extraídos de HTTP (${fmtNum(files.length)})</h3><div class="exp"><button type="button" data-act="files-zip" ${files.length ? '' : 'disabled'}>Descarregar tudo (ZIP)</button><button type="button" data-act="files-csv" ${files.length ? '' : 'disabled'}>Lista (CSV)</button></div></div>
+  <div class="warnbox">Estes ficheiros vêm de tráfego de rede e podem ser malware. Não os abra. Os downloads levam a extensão <code>.bin</code> para não serem executados por engano. O hash não envia o ficheiro: só o link «VirusTotal» abre uma pesquisa pelo SHA-256, quando clica.</div>
+  <p class="muted">${fmtNum(flows)} fluxos HTTP analisados · ${fmtNum(files.length)} ficheiros (${fmtBytes(total)}) · ${fmtNum(risky)} de risco (executáveis, scripts, arquivos e documentos).
+  <label class="cb inl"><input type="checkbox" id="files-risk" ${A.fileRisk ? 'checked' : ''}><span class="cb-l">Só os de risco</span></label></p>
+  ${err ? `<p class="muted">Erro na extração: ${esc(err)}</p>` : ''}${A.filesMsg ? `<div class="warnbox">${esc(A.filesMsg)}</div>` : ''}
+  ${files.length ? tbl('files', cols, shownFiles, 300) : '<p class="muted pad">Não foi encontrado nenhum ficheiro transferido por HTTP em claro. O tráfego HTTPS está cifrado e não pode ser extraído sem as chaves.</p>'}
+  <p class="muted sm">Só extrai respostas HTTP/1.x 2xx em claro (com Content-Length, chunked ou até ao fim da ligação; gzip e deflate são descomprimidos). Não extrai HTTPS, HTTP/2, uploads nem outros protocolos (SMB, FTP).</p></section>`;
+}
+function filesCsv() {
+  return toCsv(['id', 'nome', 'tipo', 'tamanho', 'sha256', 'content_type', 'host', 'caminho', 'origem', 'destino', 'pacote', 'notas'],
+    A.files.files.map(f => [f.id + 1, f.name, f.kind, f.size, f.sha, f.ctype, f.host, f.path, f.src, f.dst, f.n, f.notes.join('; ')]));
+}
+function filesAct(act, id) {
+  if (!A.files) return;
+  const slug = rzCaseSlug(A.caso);
+  if (act === 'fdl') { const f = A.files.files[+id]; if (f) dl(fileSaveName(f), f.data, 'application/octet-stream'); return; }
+  if (act === 'files-csv') return dl(slug + '-ficheiros.csv', filesCsv(), 'text/csv');
+  if (act === 'files-zip') {
+    const fl = A.files.files, tot = fl.reduce((a, f) => a + f.size, 0);
+    if (tot > 268435456) { A.filesMsg = 'Os ficheiros somam ' + fmtBytes(tot) + ', mais do que o limite de 256 MB para o ZIP. Guarde-os um a um.'; A.dirty.add('files'); return renderTab('files'); }
+    A.filesMsg = '';
+    const pad = String(fl.length).length, items = fl.map(f => ({ name: 'ficheiros/' + String(f.id + 1).padStart(pad, '0') + '_' + String(f.sha).slice(0, 8) + '_' + fileSaveName(f), data: f.data }));
+    items.push({ name: 'lista.csv', data: filesCsv() });
+    items.push({ name: 'LEIA-ME.txt', data: 'Ficheiros extraídos de tráfego HTTP em claro pelo PCAP Analyzer 2.0.\nPodem ser malware. Não os abra. Têm a extensão .bin de propósito.\nCaptura: ' + A.file.name + '\nSHA-256 da captura: ' + A.file.sha + '\n' });
+    dl(slug + '-ficheiros.zip', zipBlob(items), 'application/zip');
+  }
 }
 
 function flowState(f) {
@@ -3005,7 +3336,7 @@ function rFlows() {
     { k: 'o', h: '↑ / ↓', f: f => fmtBytes(f.bo) + ' / ' + fmtBytes(f.bi), v: f => f.bo, cls: 'r' },
     { k: 't', h: 'Duração', f: f => fmtDur(f.t1 - f.t0), v: f => f.t1 - f.t0, cls: 'r' },
     { k: 'e', h: 'Estado', f: f => esc(flowState(f)), v: f => flowState(f) },
-    { k: 'x', h: '', f: f => `<a href="#" data-flow="${esc(f.src + '|' + f.sp + '|' + f.dst + '|' + f.dp)}">pacotes</a>` },
+    { k: 'x', h: '', f: f => { const k = esc(f.src + '|' + f.sp + '|' + f.dst + '|' + f.dp); return `<a href="#" data-flow="${k}">pacotes</a>` + (f.proto === 'TCP' ? ` · <a href="#" data-follow="${k}">seguir</a>` : ''); } },
   ];
   const hcols = [
     { k: 'ip', h: 'Host', f: h => mono(h.ip), v: h => h.ip },
