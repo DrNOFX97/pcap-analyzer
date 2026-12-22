@@ -81,6 +81,7 @@ A página tem uma Content-Security-Policy que proíbe qualquer pedido de rede (`
 * Exportação em zip, CSV de IOCs, linha temporal e relatório JSON.
 * Fluxos TCP reconstruídos e ficheiros extraídos de HTTP, com lista em CSV e ZIP.
 * Leitura por janelas, para abrir capturas grandes sem as carregar inteiras.
+* Mapa de tráfego interativo: grafo de hosts e ligações (até 150), colorido por protocolo, com zoom, arrastar, filtros por protocolo e alertas, painel de detalhes por host ou ligação repetição animada da captura no tempo (de 1× a 300×, com os alertas a aparecer), peso por pacotes ou bytes ecrã inteiro, animação ambiente nas ligações mais ativas (desligável, e desligada por omissão se o sistema pede menos movimento), botão de etiquetas (auto, todas, nenhuma) e histórico de navegação com «Voltar» e ligações entre pares. No separador «Conversas», cada conversa tem um esquema dos pacotes entre origem e destino.
 * Teste das regras Suricata no próprio browser: corre as regras do pacote (ou um ficheiro `.rules` teu) sobre a captura e mostra quais disparam e em que pacote. Cobre `content` (com `nocase`, `depth`, `offset`, `distance`, `within`, `startswith`, `endswith`), `pcre`, `flow`, `flags`, `dsize` e os buffers HTTP, DNS, TLS e JA3. Avalia pacote a pacote, sem remontar fluxos, e marca como «não avaliável» as palavras-chave que não suporta. Não substitui o Suricata.
 * Impressão em PDF.
 

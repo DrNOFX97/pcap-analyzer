@@ -139,6 +139,19 @@ svg.chart{width:100%;height:auto;display:block}svg.chart-sm{width:170px;height:1
 
 @media print{.noprint{display:none!important}}
 
+.map-tick{font-size:12px;min-height:0;margin:2px 0}.map-tick>div{padding:1px 0}
+.map-card:fullscreen{background:var(--bg);overflow:auto;padding:16px}.map-card:fullscreen svg.map{max-height:calc(100vh - 250px)}.map-card:fullscreen .map-info{max-height:calc(100vh - 250px)}
+svg.ladder .lh{fill:var(--txt);font:600 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}svg.ladder .ax{fill:var(--muted);font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+svg.ladder .lt{fill:var(--txt);font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}svg.ladder .lt.rst{fill:var(--sev-critical);font-weight:700}svg.ladder .ll{stroke:var(--bd);stroke-dasharray:4 4}svg.ladder .ln{fill:var(--acc2);cursor:pointer;font:11px ui-monospace,monospace}svg.ladder .ln:hover{text-decoration:underline}
+.map-bar,.map-rp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.map-bar input[type=text]{width:130px}#map-t{flex:1;min-width:160px}
+.map-grid{display:grid;grid-template-columns:1fr 280px;gap:12px}@media(max-width:900px){.map-grid{grid-template-columns:1fr}}
+svg.map{width:100%;height:auto;max-height:70vh;background:var(--card);border:1px solid var(--bd);border-radius:var(--rad-s);touch-action:none;cursor:grab}
+.me{fill:none;stroke-opacity:.45;vector-effect:non-scaling-stroke}.me.rp{stroke-opacity:.12}.me.sel{stroke-opacity:.9}.me.dim,.mn.dim{opacity:.1}
+.mh{stroke:transparent;stroke-width:9px;vector-effect:non-scaling-stroke;cursor:pointer}
+.mn circle{stroke:var(--card);stroke-width:1.5px;cursor:pointer;vector-effect:non-scaling-stroke}.mn.hl circle{stroke:var(--acc);stroke-width:4px}
+.ml{fill:var(--txt);pointer-events:none;display:none;paint-order:stroke;stroke:var(--card);stroke-width:3px}.ml.top,.ml.show,#map-l.lab-all .ml{display:block}#map-l.lab-none .ml{display:none!important}
+.map-info{border:1px solid var(--bd);border-radius:var(--rad-s);padding:10px;overflow:auto;max-height:70vh}.map-info h4{margin:0 0 6px;word-break:break-all}
+.ml-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}.ml-k i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 .chart .edge{stroke:var(--muted);opacity:.35}.chart .node{stroke:var(--card);stroke-width:1.5}.chart .node.flag{stroke-width:3.5}
 .donut-c{font-size:17px;font-weight:700;fill:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.legend{list-style:none;margin:0;padding:0;flex:1;min-width:140px}
@@ -2807,7 +2820,7 @@ function chartGraph(nodes, edges, flagged) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const A = { ctx: null, full: null, fs: null, fp: [], mask: null, findings: [], iocs: [], idx: null, file: null, filt: null, tab: 'overview', sub: 'dns', page: 0, sel: 0, sort: {}, reveal: false, dirty: new Set(), tl: 'p', flagPk: new Map(), allIoc: false, hexAll: false, cfg: null, caso: '', rsel: new Set(), names: new Map(), prio: null, pack: null, rzFmt: 'suricata', rzPar: false, rzWrap: false, defang: false, tlInfo: false, loadedAt: null, oneDay: true };
-const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['files', 'Ficheiros'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['export', 'Exportar']];
+const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['map', 'Mapa'], ['files', 'Ficheiros'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['export', 'Exportar']];
 const PAGE = 200;
 const sevColor = s => 'var(--sev-' + s + ')';
 const sevBadge = s => `<span class="badge sev-${s}">${SEV[s].l}</span>`;
@@ -2859,7 +2872,7 @@ async function handleFile(file) {
     const sha = ctx.sha;
     A.ctx = ctx; A.full = full; A.findings = findings; A.iocs = collectIocs(findings, full); A.idx = compromiseIndex(findings);
     markWeakJa3(A.iocs, ctx, findings); A.names = buildNames(ctx); A.prio = incidentPriority(findings);
-    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.rzTest = null; A.rzRun = false; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
+    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.map = null; A.rzTest = null; A.rzRun = false; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
     A.oneDay = new Date(full.t0 * 1000).toISOString().slice(0, 10) === new Date(full.t1 * 1000).toISOString().slice(0, 10);
     A.file = { name: file.name, size: file.size, sha };
     A.flagPk = new Map(); for (const f of findings) for (const e of f.ev) { const o = A.flagPk.get(e.n); if (!o || SEV[f.sev].o < SEV[o].o) A.flagPk.set(e.n, f.sev); }
@@ -2988,11 +3001,14 @@ function onClick(e) {
     if (d.act.startsWith('exp-')) return doExport(d.act.slice(4));
     if (d.act === 'copy') return copyText(d.v, el);
     if (d.act.startsWith('rz-')) return rzAct(d, el);
+    if (d.act.startsWith('map-')) { e.preventDefault(); return mapAct(d); }
+    if (d.act.startsWith('lad-')) { e.preventDefault(); return ladderAct(d); }
   }
 }
 function showTab(t) {
   A.tab = t; $$('.tab').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   $$('.panel').forEach(p => p.hidden = p.id !== 'p-' + t); renderTab(t);
+  if (t === 'map' && A.map) mapAmbStart();
 }
 function gotoPacket(n) {
   if (!A.mask[n]) { $('#f-text').value = ''; resetFilters(); }
@@ -3019,8 +3035,9 @@ function renderTab(t, force) {
   const el = $('#p-' + t); if (!el) return;
   if (!force && !A.dirty.has(t)) return;
   A.dirty.delete(t);
-  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, files: rFiles, proto: rProto, iocs: rIocs, rules: rRules, mitre: rMitre, cve: rCve, export: rExport }[t];
+  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, map: rMap, files: rFiles, proto: rProto, iocs: rIocs, rules: rRules, mitre: rMitre, cve: rCve, export: rExport }[t];
   el.innerHTML = fn();
+  if (t === 'map') mapBind();
 }
 
 function rOverview() {
@@ -3071,7 +3088,7 @@ function rOverview() {
     <section class="card"><h3>Âmbito do tráfego</h3>${chartDonut(scope, { aria: 'Âmbito do tráfego' })}</section>
     <section class="card"><h3>Flags TCP</h3>${chartV(fl, { color: 'var(--c4)', aria: 'Flags TCP' })}</section>
   </div>
-  <section class="card"><h3>Mapa de comunicação (top 28 hosts)</h3><p class="muted">Azul: interno · laranja: externo · contorno colorido: host envolvido em alertas. O tamanho reflete o volume.</p>${chartGraph(nodes, edges2, flagged)}</section>`;
+  <section class="card"><div class="card-h"><h3>Mapa de comunicação (top 28 hosts)</h3><button type="button" class="noprint" data-tab="map">Abrir o mapa interativo</button></div><p class="muted">Azul: interno · laranja: externo · contorno colorido: host envolvido em alertas. O tamanho reflete o volume.</p>${chartGraph(nodes, edges2, flagged)}</section>`;
 }
 
 function rAlerts() {
@@ -3458,7 +3475,7 @@ function rFlows() {
     { k: 'o', h: '↑ / ↓', f: f => fmtBytes(f.bo) + ' / ' + fmtBytes(f.bi), v: f => f.bo, cls: 'r' },
     { k: 't', h: 'Duração', f: f => fmtDur(f.t1 - f.t0), v: f => f.t1 - f.t0, cls: 'r' },
     { k: 'e', h: 'Estado', f: f => esc(flowState(f)), v: f => flowState(f) },
-    { k: 'x', h: '', f: f => { const k = esc(f.src + '|' + f.sp + '|' + f.dst + '|' + f.dp); return `<a href="#" data-flow="${k}">pacotes</a>` + (f.proto === 'TCP' ? ` · <a href="#" data-follow="${k}">seguir</a>` : ''); } },
+    { k: 'x', h: '', f: f => { const k = esc(f.src + '|' + f.sp + '|' + f.dst + '|' + f.dp); return `<a href="#" data-flow="${k}">pacotes</a>` + (f.proto === 'TCP' ? ` · <a href="#" data-follow="${k}">seguir</a>` : '') + ` · <a href="#" data-act="lad-open" data-v="${esc([f.proto, f.src, f.sp, f.dst, f.dp].join('|'))}">esquema</a>`; } },
   ];
   const hcols = [
     { k: 'ip', h: 'Host', f: h => mono(h.ip), v: h => h.ip },
@@ -4046,6 +4063,305 @@ function rtCard(P) {
   return `<section class="card rz-test"><div class="card-h"><h3>Testar as regras com esta captura</h3><span><button type="button" class="primary" data-act="rz-test"${A.rzRun ? ' disabled' : ''}>Testar as regras Suricata</button> <button type="button" data-act="rz-imp"${A.rzRun ? ' disabled' : ''}>Testar um ficheiro .rules</button><input type="file" data-rtimp accept=".rules,.txt,text/plain" hidden></span></div>${body}</section>`;
 }
 
+/* ---------- Mapa de tráfego ---------- */
+const MAP_LAB = { auto: 'Etiquetas: auto', all: 'Etiquetas: todas', none: 'Etiquetas: nenhuma' };
+const MAP_AMB = { on: 'Animação: ligada', off: 'Animação: desligada' };
+const MAP_W = 1000, MAP_H = 640, MAP_SAMPLES = 2500;
+function mapState() { return A.map || (A.map = { opt: { top: 60, proto: '', flag: false, mc: false, w: 'b' }, pos: new Map(), view: { x: 0, y: 0, k: 1 }, sel: null, sig: '', data: null, cur: 0, playing: false, speed: 'f30', hist: [], labels: 'auto', amb: !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), ap: [], ambRaf: 0, ambKey: '', lit: [], pulses: [], raf: 0, q: '' }); }
+function mapData() {
+  const M = mapState(), o = M.opt, sig = o.w + '|' + o.top + '|' + o.proto + '|' + o.flag + '|' + o.mc + '|' + A.fp.length + '|' + (A.fp.length ? A.fp[0].n + '|' + A.fp[A.fp.length - 1].n : '');
+  if (M.data && M.data.sig === sig && M.data.fs === A.fs) return M.data;
+  const flagged = new Map(); for (const f of A.findings) for (const h of f.hosts) { const c = flagged.get(h) || []; c.push(f); flagged.set(h, c); }
+  const hs = new Map(), protoTot = new Map(), keep = p => p.src && p.dst && (!o.proto || label(p) === o.proto) && !(o.mc && p.sc === 'MC');
+  for (const p of A.fp) {
+    if (!keep(p)) continue;
+    let a = hs.get(p.src); if (!a) { a = { ip: p.src, cls: ipClass(p.src), b: 0, p: 0, tx: 0, rx: 0 }; hs.set(p.src, a); }
+    let z = hs.get(p.dst); if (!z) { z = { ip: p.dst, cls: ipClass(p.dst), b: 0, p: 0, tx: 0, rx: 0 }; hs.set(p.dst, z); }
+    a.b += p.len; a.p++; a.tx += p.len; z.b += p.len; z.p++; z.rx += p.len;
+    const l = label(p); protoTot.set(l, (protoTot.get(l) || 0) + 1);
+  }
+  let nodes = [...hs.values()]; if (o.flag) nodes = nodes.filter(n => flagged.has(n.ip));
+  nodes.forEach(n => { n.w = o.w === 'p' ? n.p : n.b; }); nodes.sort((x, y) => y.w - x.w); const total = nodes.length; nodes = nodes.slice(0, o.top);
+  const ni = new Map(nodes.map((n, i) => [n.ip, i])), em = new Map();
+  for (const p of A.fp) {
+    if (!keep(p) || !ni.has(p.src) || !ni.has(p.dst)) continue;
+    const sw = p.src > p.dst, k = sw ? p.dst + '|' + p.src : p.src + '|' + p.dst; let e = em.get(k);
+    if (!e) { e = { a: sw ? p.dst : p.src, z: sw ? p.src : p.dst, b: 0, p: 0, pr: new Map(), ts: [], ds: [], c: 0, t0: p.t, t1: p.t }; em.set(k, e); }
+    e.b += p.len; e.p++; if (p.t < e.t0) e.t0 = p.t; if (p.t > e.t1) e.t1 = p.t; const l = label(p); e.pr.set(l, (e.pr.get(l) || 0) + 1);
+  }
+  const edges = [...em.values()]; for (const e of edges) e.w = o.w === 'p' ? e.p : e.b;
+  for (const e of edges) e.stride = Math.max(1, Math.ceil(e.p / MAP_SAMPLES));
+  for (const p of A.fp) {
+    if (!keep(p) || !ni.has(p.src) || !ni.has(p.dst)) continue;
+    const sw = p.src > p.dst, e = em.get(sw ? p.dst + '|' + p.src : p.src + '|' + p.dst);
+    if (e.c++ % e.stride === 0) { e.ts.push(p.t); e.ds.push(sw ? 1 : 0); }
+  }
+  const rank = [...protoTot.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]), col = new Map(rank.map((l, i) => [l, i < 8 ? i : 7]));
+  for (const e of edges) { let best = '', bp = -1; for (const [l, c] of e.pr) if (c > bp) { bp = c; best = l; } e.dom = best; e.col = col.get(best) || 0; }
+  const nb = new Map(nodes.map(n => [n.ip, new Set()])); for (const e of edges) { nb.get(e.a).add(e.z); nb.get(e.z).add(e.a); }
+  return (M.data = { fs: A.fs, sig, nodes, edges, ni, nb, flagged, rank, col, total, protos: rank });
+}
+function mapLayout(D, fresh) {
+  const M = mapState(), n = D.nodes.length; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (fresh) M.pos.clear();
+  D.nodes.forEach((x, i) => { if (!M.pos.has(x.ip)) { const a = 2 * Math.PI * (i / Math.max(1, n)) + rnd(); M.pos.set(x.ip, { x: MAP_W / 2 + 230 * Math.cos(a) + (x.cls === 'int' ? -120 : 120) + rnd() * 20, y: MAP_H / 2 + 200 * Math.sin(a) + rnd() * 20, vx: 0, vy: 0 }); } });
+  const P = D.nodes.map(x => M.pos.get(x.ip)), idx = D.ni, iters = fresh || n > 60 ? 280 : 200, rep = 5200;
+  for (let it = 0; it < iters; it++) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = P[i], b = P[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy + 0.5, d = Math.sqrt(d2), f = rep / d2; dx /= d; dy /= d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; }
+    for (const e of D.edges) { const a = P[idx.get(e.a)], b = P[idx.get(e.z)], dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 110) * 0.015; a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f; }
+    for (const a of P) { a.vx += (MAP_W / 2 - a.x) * 0.003; a.vy += (MAP_H / 2 - a.y) * 0.003; a.x = Math.max(30, Math.min(MAP_W - 30, a.x + a.vx * 0.5)); a.y = Math.max(30, Math.min(MAP_H - 30, a.y + a.vy * 0.5)); a.vx *= 0.6; a.vy *= 0.6; }
+  }
+}
+function mapRadius(x, D) { return 5 + 13 * Math.sqrt(x.w / (D.nodes[0] ? D.nodes[0].w : 1)); }
+function rMap() {
+  const M = mapState(), o = M.opt;
+  if (!A.fp.length) return '<section class="card"><h3>Mapa de tráfego</h3><p class="muted">Sem pacotes com os filtros atuais.</p></section>';
+  const D = mapData(); if (M.laySig !== D.sig) { mapLayout(D, M.laySig === undefined); M.laySig = D.sig; }
+  const mxe = Math.max(...D.edges.map(e => e.w), 1), top = new Set(D.nodes.slice(0, 12).map(n => n.ip));
+  let es = '', hit = '', ns = '', ls = '';
+  D.edges.forEach((e, i) => {
+    const a = M.pos.get(e.a), z = M.pos.get(e.z), tip = esc(e.a + ' ⇄ ' + e.z + '\n' + fmtNum(e.p) + ' pacotes · ' + fmtBytes(e.b) + '\n' + e.dom), w = (0.8 + 3.2 * Math.sqrt(e.w / mxe)).toFixed(1);
+    es += `<line class="me" data-e="${i}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${z.x.toFixed(1)}" y2="${z.y.toFixed(1)}" style="stroke:var(--c${e.col});stroke-width:${w}px"/>`;
+    hit += `<line class="mh" data-e="${i}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${z.x.toFixed(1)}" y2="${z.y.toFixed(1)}" data-tip="${tip}"/>`;
+  });
+  D.nodes.forEach((x, i) => {
+    const p = M.pos.get(x.ip), r = mapRadius(x, D), fl = D.flagged.get(x.ip), sev = fl ? fl.reduce((m, f) => SEV[f.sev].o < SEV[m].o ? f.sev : m, fl[0].sev) : '';
+    ns += `<g class="mn" data-ip="${esc(x.ip)}" data-tip="${esc(x.ip + ' (' + (x.cls === 'int' ? 'interno' : x.cls === 'mc' ? 'multicast' : 'externo') + ')\n' + fmtNum(x.p) + ' pacotes · ' + fmtBytes(x.b) + (sev ? '\nalerta ' + SEV[sev].l : ''))}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" style="fill:var(--${x.cls === 'int' ? 'c0' : x.cls === 'mc' ? 'muted' : 'c1'})${sev ? ';stroke:' + sevColor(sev) + ';stroke-width:3.5px' : ''}"/></g>`;
+    ls += `<text class="ml${top.has(x.ip) ? ' top' : ''}" data-ip="${esc(x.ip)}" x="${p.x.toFixed(1)}" y="${(p.y + r + 11).toFixed(1)}" text-anchor="middle">${esc(x.ip)}</text>`;
+  });
+  const protoOpts = '<option value="">Todos os protocolos</option>' + [...new Set([...A.fs.proto.keys()])].sort((a, b) => A.fs.proto.get(b).pkts - A.fs.proto.get(a).pkts).map(k => `<option value="${esc(k)}"${o.proto === k ? ' selected' : ''}>${esc(k)}</option>`).join('');
+  const topOpts = [30, 60, 100, 150].map(v => `<option value="${v}"${o.top === v ? ' selected' : ''}>${v} hosts</option>`).join('');
+  const legend = D.protos.slice(0, 8).map((l, i) => `<span class="ml-k"><i style="background:var(--c${i})"></i>${esc(l)}</span>`).join('');
+  return `<section class="card map-card">
+    <div class="card-h"><h3>Mapa de tráfego</h3><span class="muted sm">${fmtNum(D.nodes.length)} de ${fmtNum(D.total)} hosts · ${fmtNum(D.edges.length)} ligações</span></div>
+    <div class="map-bar">
+      <select id="map-w" aria-label="Peso"><option value="b"${o.w === 'b' ? ' selected' : ''}>Peso: bytes</option><option value="p"${o.w === 'p' ? ' selected' : ''}>Peso: pacotes</option></select><select id="map-proto" aria-label="Protocolo">${protoOpts}</select><select id="map-top" aria-label="Número de hosts">${topOpts}</select>
+      <label class="cb inl"><input type="checkbox" id="map-flag"${o.flag ? ' checked' : ''}><span class="cb-l">Só hosts com alertas</span></label>
+      <label class="cb inl"><input type="checkbox" id="map-mc"${o.mc ? ' checked' : ''}><span class="cb-l">Sem multicast</span></label>
+      <input type="text" id="map-q" placeholder="Procurar IP" value="${esc(M.q)}" spellcheck="false" aria-label="Procurar host">
+      <button type="button" data-act="map-fit">Ajustar</button><button type="button" id="map-full" data-act="map-full">Ecrã inteiro</button><button type="button" id="map-lab" data-act="map-labels">${MAP_LAB[M.labels]}</button><button type="button" id="map-amb" data-act="map-amb">${MAP_AMB[M.amb ? 'on' : 'off']}</button><button type="button" data-act="map-relay">Reorganizar</button>
+    </div>
+    <div class="map-rp"><button type="button" id="map-play" data-act="map-play" aria-label="Repetir a captura">▶ Repetir</button><button type="button" data-act="map-stop">⏹</button>
+      <input type="range" id="map-t" min="0" max="1000" value="0" aria-label="Instante da captura"><span class="mono sm" id="map-tl">+0.0 s</span>
+      <select id="map-dur" aria-label="Velocidade da repetição">${[['f10', 'Ajustar a 10 s'], ['f30', 'Ajustar a 30 s'], ['f60', 'Ajustar a 60 s'], ['f120', 'Ajustar a 120 s'], ['x1', 'Tempo real (1×)'], ['x10', '10×'], ['x60', '60×'], ['x300', '300×']].map(([v, l]) => `<option value="${v}"${M.speed === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div id="map-tick" class="map-tick" aria-hidden="true"></div>
+    <div class="map-grid"><svg id="map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" class="map" role="img" aria-label="Mapa de tráfego entre hosts"><g id="map-v"><g id="map-e">${es}</g><g id="map-h">${hit}</g><g id="map-a"></g><g id="map-p"></g><g id="map-n">${ns}</g><g id="map-l">${ls}</g></g></svg>
+      <aside id="map-info" class="map-info"></aside></div>
+    <p class="muted sm">Azul: interno · laranja: externo · contorno colorido: host com alertas · tamanho: volume. Roda do rato para ampliar, arrastar para mover (também os hosts), clique num host ou numa ligação para ver os detalhes.</p>
+    <div class="ml-leg">${legend}</div></section>`;
+}
+function mapSelect(sel, noPush) {
+  const M = mapState(); if (!noPush && M.sel && sel && !(M.sel.t === sel.t && M.sel.id === sel.id)) { M.hist.push(M.sel); if (M.hist.length > 30) M.hist.shift(); }
+  if (!sel) M.hist = []; M.sel = sel; mapInfo(); mapApply();
+}
+function mapCenter(ip) { const M = mapState(), p = M.pos.get(ip); if (!p) return; M.view.x = MAP_W / 2 - M.view.k * p.x; M.view.y = MAP_H / 2 - M.view.k * p.y; mapApply(); }
+function mapBack() {
+  const M = mapState(), D = M.data;
+  while (M.hist.length) { const s = M.hist.pop(); if (s.t === 'h' ? D.ni.has(s.id) : !!D.edges[s.id]) { mapSelect(s, true); if (s.t === 'h') mapCenter(s.id); return; } }
+  mapSelect(null);
+}
+function mapInfo() {
+  const M = mapState(), D = M.data, el = $('#map-info'); if (!el) return;
+  const s = M.sel; let h = M.hist.length ? '<div class="acts"><button type="button" class="mini" data-act="map-back">← Voltar</button></div>' : '';
+  if (!s) h += '<p class="muted sm">Escolha um host ou uma ligação.</p>';
+  else if (s.t === 'h') {
+    const x = D.nodes.find(n => n.ip === s.id); if (!x) { M.sel = null; return mapInfo(); }
+    const fl = D.flagged.get(x.ip) || [], pr = new Map(); for (const e of D.edges) if (e.a === x.ip || e.z === x.ip) for (const [l, c] of e.pr) pr.set(l, (pr.get(l) || 0) + c);
+    const peers = D.edges.filter(e => e.a === x.ip || e.z === x.ip).sort((p, q) => q.w - p.w).slice(0, 8);
+    h += `<h4 class="mono">${esc(x.ip)}</h4><dl class="meta"><dt>Tipo</dt><dd>${x.cls === 'int' ? 'Interno' : x.cls === 'mc' ? 'Multicast' : 'Externo'}</dd><dt>Pacotes</dt><dd>${fmtNum(x.p)}</dd><dt>Enviado</dt><dd>${fmtBytes(x.tx)}</dd><dt>Recebido</dt><dd>${fmtBytes(x.rx)}</dd><dt>Pares no mapa</dt><dd>${D.nb.get(x.ip).size}</dd><dt>Protocolos</dt><dd>${[...pr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, c]) => esc(l) + ' ' + fmtNum(c)).join(' · ') || '—'}</dd></dl>`
+      + (fl.length ? `<h5>Alertas</h5><ul class="sm">${fl.slice(0, 8).map(f => `<li>${sevBadge(f.sev)} <a href="#" data-find="${f.id}">${esc(f.id)}</a> ${esc(f.title)}</li>`).join('')}</ul>` : '')
+      + (peers.length ? `<h5>Principais pares</h5><ul class="sm map-peers">${peers.map(e => { const o = e.a === x.ip ? e.z : e.a; return `<li><a href="#" data-act="map-sel" data-v="${esc(o)}" class="mono">${esc(o)}</a> · ${fmtNum(e.p)} pacotes</li>`; }).join('')}</ul>` : '')
+      + `<div class="acts"><button type="button" data-act="map-pk" data-v="${esc(x.ip)}">Ver pacotes</button></div>`;
+  } else {
+    const e = D.edges[s.id]; if (!e) { M.sel = null; return mapInfo(); }
+    h += `<h4 class="mono"><a href="#" data-act="map-sel" data-v="${esc(e.a)}">${esc(e.a)}</a> ⇄ <a href="#" data-act="map-sel" data-v="${esc(e.z)}">${esc(e.z)}</a></h4><dl class="meta"><dt>Pacotes</dt><dd>${fmtNum(e.p)}</dd><dt>Bytes</dt><dd>${fmtBytes(e.b)}</dd><dt>Primeiro</dt><dd class="mono">+${(e.t0 - A.full.t0).toFixed(3)} s</dd><dt>Último</dt><dd class="mono">+${(e.t1 - A.full.t0).toFixed(3)} s</dd><dt>Protocolos</dt><dd>${[...e.pr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([l, c]) => esc(l) + ' ' + fmtNum(c)).join(' · ')}</dd></dl>
+      <div class="acts"><button type="button" data-act="map-pk" data-v="${esc(e.a)}|${esc(e.z)}">Ver pacotes</button></div>`;
+  }
+  el.innerHTML = h;
+}
+function mapApply() {
+  const M = mapState(), v = $('#map-v'); if (!v) return; const { x, y, k } = M.view, D = M.data;
+  v.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(3)})`);
+  $('#map-l').style.fontSize = (11 / k).toFixed(2) + 'px';
+  $('#map-n').style.setProperty('--ms', (1 / Math.sqrt(k)).toFixed(3));
+  const s = M.sel, q = M.q.trim().toLowerCase(), act = new Set(), actE = new Set();
+  if (s && s.t === 'h') { act.add(s.id); D.nb.get(s.id).forEach(i => act.add(i)); D.edges.forEach((e, i) => { if (e.a === s.id || e.z === s.id) actE.add(i); }); }
+  else if (s) { const e = D.edges[s.id]; act.add(e.a); act.add(e.z); actE.add(s.id); }
+  const rp = M.playing || M.cur > A.fs.t0;
+  $$('#map-e .me').forEach(l => { const i = +l.dataset.e; l.classList.toggle('dim', !!s && !actE.has(i)); l.classList.toggle('sel', !!s && actE.has(i)); l.classList.toggle('rp', rp); l.style.strokeOpacity = ''; });
+  $$('#map-n .mn').forEach(g => { const ip = g.dataset.ip; g.classList.toggle('dim', !!s && !act.has(ip)); g.classList.toggle('hl', !!q && ip.toLowerCase().includes(q)); });
+  const lg = $('#map-l'); lg.classList.toggle('lab-all', M.labels === 'all'); lg.classList.toggle('lab-none', M.labels === 'none');
+  $$('#map-l .ml').forEach(t => { const ip = t.dataset.ip; t.classList.toggle('show', (!!s && act.has(ip)) || (!!q && ip.toLowerCase().includes(q)) || (k > 0.9 + D.nodes.length / 25 && !s)); });
+}
+function mapFit() {
+  const M = mapState(), D = M.data; if (!D || !D.nodes.length) return;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const n of D.nodes) { const p = M.pos.get(n.ip), r = mapRadius(n, D) + 14; x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r); y0 = Math.min(y0, p.y - r); y1 = Math.max(y1, p.y + r + 6); }
+  const w = Math.max(60, x1 - x0), h = Math.max(60, y1 - y0), k = Math.min(3, 0.9 * Math.min(MAP_W / w, MAP_H / h));
+  M.view = { k, x: MAP_W / 2 - k * (x0 + x1) / 2, y: MAP_H / 2 - k * (y0 + y1) / 2 }; mapApply();
+}
+function mapMoveEdges(ip) {
+  const M = mapState(), D = M.data, p = M.pos.get(ip), i = D.ni.get(ip);
+  D.edges.forEach((e, n) => { if (e.a !== ip && e.z !== ip) return; const a = M.pos.get(e.a), z = M.pos.get(e.z); $$(`#p-map [data-e="${n}"]`).forEach(l => { l.setAttribute('x1', a.x.toFixed(1)); l.setAttribute('y1', a.y.toFixed(1)); l.setAttribute('x2', z.x.toFixed(1)); l.setAttribute('y2', z.y.toFixed(1)); }); });
+  const r = mapRadius(D.nodes[i], D), g = $(`#map-n .mn[data-ip="${CSS.escape(ip)}"] circle`), t = $(`#map-l .ml[data-ip="${CSS.escape(ip)}"]`);
+  if (g) { g.setAttribute('cx', p.x.toFixed(1)); g.setAttribute('cy', p.y.toFixed(1)); } if (t) { t.setAttribute('x', p.x.toFixed(1)); t.setAttribute('y', (p.y + r + 11).toFixed(1)); }
+}
+function mapSvgPt(ev) { const svg = $('#map-svg'), pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function mapBind() {
+  const M = mapState(); cancelAnimationFrame(M.raf); M.raf = 0; M.playing = false;
+  const svg = $('#map-svg'); if (!svg) return;
+  M.ap = []; M.ambRaf = 0; M.ambGen = (M.ambGen || 0) + 1; mapInfo(); if (!M.fitted || M.fitted !== M.data.sig) { M.fitted = M.data.sig; mapFit(); } else mapApply();
+  let drag = null;
+  svg.addEventListener('pointerdown', ev => {
+    const g = ev.target.closest('.mn'), p = mapSvgPt(ev);
+    drag = { t: g ? 'n' : 'p', ip: g && g.dataset.ip, sx: ev.clientX, sy: ev.clientY, px: p.x, py: p.y, ox: M.view.x, oy: M.view.y, moved: false, e: ev.target.closest('[data-e]') };
+    svg.setPointerCapture(ev.pointerId);
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!drag) return; const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy; if (!drag.moved && Math.hypot(dx, dy) < 4) return; drag.moved = true;
+    const p = mapSvgPt(ev);
+    if (drag.t === 'p') { M.view.x = drag.ox + (p.x - drag.px); M.view.y = drag.oy + (p.y - drag.py); mapApply(); }
+    else { const q = M.pos.get(drag.ip); q.x = (p.x - M.view.x) / M.view.k; q.y = (p.y - M.view.y) / M.view.k; mapMoveEdges(drag.ip); }
+  });
+  svg.addEventListener('pointerup', ev => {
+    if (!drag) return; const d = drag; drag = null;
+    if (d.moved) return;
+    mapSelect(d.t === 'n' ? { t: 'h', id: d.ip } : d.e ? { t: 'e', id: +d.e.dataset.e } : null);
+  });
+  svg.addEventListener('wheel', ev => {
+    ev.preventDefault(); const p = mapSvgPt(ev), f = ev.deltaY < 0 ? 1.15 : 1 / 1.15, nk = Math.max(0.3, Math.min(8, M.view.k * f)), r = nk / M.view.k;
+    M.view.x = p.x - (p.x - M.view.x) * r; M.view.y = p.y - (p.y - M.view.y) * r; M.view.k = nk; mapApply();
+  }, { passive: false });
+  const rd = () => { const o = M.opt; o.w = $('#map-w').value; o.proto = $('#map-proto').value; o.top = +$('#map-top').value; o.flag = $('#map-flag').checked; o.mc = $('#map-mc').checked; M.sel = null; M.hist = []; A.dirty.add('map'); renderTab('map'); };
+  ['#map-w', '#map-proto', '#map-top', '#map-flag', '#map-mc'].forEach(s => $(s).addEventListener('change', rd));
+  mapAmbStart();
+  $('#map-q').addEventListener('input', e => { M.q = e.target.value; mapApply(); });
+  $('#map-dur').addEventListener('change', e => { M.speed = e.target.value; });
+  $('#map-t').addEventListener('input', e => { const S = A.fs; M.cur = S.t0 + (S.t1 - S.t0) * (+e.target.value / 1000); M.lit = []; mapClearPulses(); mapTick(); mapTime(); mapApply(); });
+}
+function mapTick(f) { const t = $('#map-tick'); if (!t) return; if (!f) { t.innerHTML = ''; return; } const d = document.createElement('div'); d.innerHTML = `<span class="mono">+${(f.t0 - A.full.t0).toFixed(1)} s</span> ${sevBadge(f.sev)} ${esc(f.id)} ${esc(f.title)}`; t.insertBefore(d, t.firstChild); while (t.children.length > 5) t.lastChild.remove(); }
+/* Animação ambiente: setas a andar nas ligações mais ativas, mais frequentes nas de maior peso */
+function mapAmbStart() {
+  const M = mapState(); if (!M.amb || M.ambRaf || !M.data || !$('#map-svg')) return;
+  const gen = M.ambGen; let last = performance.now(), budget = 0, cum = null; const g = $('#map-a'), RATE = 16, LIFE = 1500;
+  const table = () => {
+    const D = M.data, s = M.sel, key = D.sig + '|' + (s ? s.t + s.id : ''); if (cum && M.ambKey === key) return cum;
+    M.ambKey = key; let tot = 0; cum = [];
+    D.edges.forEach((e, i) => { if (s && !(s.t === 'h' ? (e.a === s.id || e.z === s.id) : i === s.id)) return; tot += Math.sqrt(e.w); cum.push([tot, i]); });
+    cum.tot = tot; return cum;
+  };
+  const step = now => {
+    if (gen !== M.ambGen) return;
+    if (!M.amb || A.map !== M || !$('#map-svg') || $('#p-map').hidden || document.hidden) { M.ambRaf = 0; return; }
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (!M.playing) {
+      budget += dt * RATE; const c = table();
+      while (budget >= 1 && c.length && M.ap.length < 110) {
+        budget--; const r = Math.random() * c.tot; let lo = 0, hi = c.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (c[m][0] < r) lo = m + 1; else hi = m; }
+        const e = M.data.edges[c[lo][1]]; if (e.dr === undefined) e.dr = e.ds.length ? e.ds.reduce((a, b) => a + b, 0) / e.ds.length : 0.5;
+        const el = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); el.setAttribute('r', (2.8 / Math.sqrt(M.view.k)).toFixed(2)); el.style.fill = `var(--c${e.col})`; el.style.pointerEvents = 'none'; g.appendChild(el);
+        M.ap.push({ el, e, d: Math.random() < e.dr ? 1 : 0, t: now });
+      }
+      if (budget > 3) budget = 0;
+    }
+    for (let i = M.ap.length - 1; i >= 0; i--) {
+      const q = M.ap[i], f = (now - q.t) / LIFE; if (f >= 1) { q.el.remove(); M.ap.splice(i, 1); continue; }
+      const a = M.pos.get(q.d ? q.e.z : q.e.a), z = M.pos.get(q.d ? q.e.a : q.e.z);
+      q.el.setAttribute('cx', (a.x + (z.x - a.x) * f).toFixed(1)); q.el.setAttribute('cy', (a.y + (z.y - a.y) * f).toFixed(1)); q.el.style.opacity = Math.sin(Math.PI * f).toFixed(2);
+    }
+    M.ambRaf = requestAnimationFrame(step);
+  };
+  M.ambRaf = requestAnimationFrame(step);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && A.map) mapAmbStart(); });
+function mapClearPulses() { const g = $('#map-p'); if (g) g.innerHTML = ''; mapState().pulses = []; }
+function mapTime() { const M = mapState(), S = A.fs, l = $('#map-tl'); if (l) l.textContent = '+' + (M.cur - A.full.t0).toFixed(1) + ' s'; const r = $('#map-t'); if (r && S.t1 > S.t0) r.value = Math.round((M.cur - S.t0) / (S.t1 - S.t0) * 1000); }
+function mapLower(a, t) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] <= t) lo = m + 1; else hi = m; } return lo; }
+function mapPlay() {
+  const M = mapState(), S = A.fs, D = M.data; if (!D) return;
+  if (M.playing) { M.playing = false; cancelAnimationFrame(M.raf); $('#map-play').textContent = '▶ Repetir'; return; }
+  if (M.cur >= S.t1 || M.cur < S.t0) M.cur = S.t0;
+  M.playing = true; $('#map-play').textContent = '⏸ Pausa'; let last = performance.now(), prev = M.cur; const lines = $$('#map-e .me'), g = $('#map-p'), span = Math.max(1e-6, S.t1 - S.t0);
+  M.lit = new Array(D.edges.length).fill(0); mapApply(); mapTick(); const evs = A.findings.filter(f => f.t0).sort((x, y) => x.t0 - y.t0); let ep = evs.findIndex(f => f.t0 > prev); if (ep < 0) ep = evs.length;
+  const step = now => {
+    if (!M.playing || A.map !== M || !$('#map-svg') || $('#p-map').hidden) { M.playing = false; const b = $('#map-play'); if (b) b.textContent = '▶ Repetir'; return; }
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; M.cur = Math.min(S.t1, M.cur + dt * (M.speed[0] === 'f' ? span / +M.speed.slice(1) : +M.speed.slice(1)));
+    let spawned = 0;
+    D.edges.forEach((e, i) => {
+      const a = mapLower(e.ts, prev), b = mapLower(e.ts, M.cur); if (b <= a) return;
+      M.lit[i] = 1;
+      const n = Math.min(b - a, 3);
+      for (let j = 0; j < n && spawned < 80 && M.pulses.length < 220; j++, spawned++) {
+        const d = e.ds[a + j], c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', (3.2 / Math.sqrt(M.view.k)).toFixed(2)); c.style.fill = `var(--c${e.col})`; c.style.pointerEvents = 'none'; g.appendChild(c);
+        M.pulses.push({ c, e, d, t: now });
+      }
+    });
+    while (ep < evs.length && evs[ep].t0 <= M.cur) mapTick(evs[ep++]);
+    prev = M.cur;
+    for (let i = M.pulses.length - 1; i >= 0; i--) {
+      const q = M.pulses[i], f = (now - q.t) / 650; if (f >= 1) { q.c.remove(); M.pulses.splice(i, 1); continue; }
+      const a = M.pos.get(q.d ? q.e.z : q.e.a), z = M.pos.get(q.d ? q.e.a : q.e.z); q.c.setAttribute('cx', (a.x + (z.x - a.x) * f).toFixed(1)); q.c.setAttribute('cy', (a.y + (z.y - a.y) * f).toFixed(1));
+    }
+    lines.forEach((l, i) => { if (M.lit[i] > 0) { M.lit[i] = Math.max(0, M.lit[i] - dt * 1.6); l.style.strokeOpacity = (0.12 + 0.85 * M.lit[i]).toFixed(2); } });
+    mapTime();
+    if (M.cur >= S.t1) { M.playing = false; $('#map-play').textContent = '▶ Repetir'; return; }
+    M.raf = requestAnimationFrame(step);
+  };
+  M.raf = requestAnimationFrame(step);
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const fe = document.fullscreenElement, tip = $('#tip'); if (tip) (fe || document.body).appendChild(tip);
+  const b = $('#map-full'); if (b) b.textContent = fe ? 'Sair do ecrã inteiro' : 'Ecrã inteiro';
+  if (A.map && $('#map-svg')) setTimeout(mapFit, 60);
+});
+/* ---------- Esquema de uma conversa ---------- */
+function ladderPackets(proto, a, sp, b, dp) {
+  const ports = sp || dp;
+  return A.ctx.pkts.filter(p => p.proto === proto && ((p.src === a && p.dst === b && (!ports || (p.sp === sp && p.dp === dp))) || (p.src === b && p.dst === a && (!ports || (p.sp === dp && p.dp === sp)))));
+}
+function ladderLabel(p) {
+  if (p.proto === 'TCP') { const n = []; if (p.fl & 2) n.push('SYN'); if (p.fl & 1) n.push('FIN'); if (p.fl & 4) n.push('RST'); if (p.fl & 8) n.push('PSH'); if (p.fl & 16) n.push('ACK'); return (n.join(',') || '—') + (p.pl ? ' · ' + p.pl + ' B' : '') + (p.app && p.pl ? ' · ' + p.app : ''); }
+  if (p.proto === 'UDP') return (p.app || 'UDP') + (p.pl ? ' · ' + p.pl + ' B' : '');
+  return (p.info || p.proto).slice(0, 48);
+}
+function showLadder(proto, a, sp, b, dp) {
+  const all = ladderPackets(proto, a, sp, b, dp); if (!all.length) return;
+  const CAP = 200, pk = all.slice(0, CAP), t0 = pk[0].t, W = 760, X0 = 190, X1 = 590, RH = 24, T = 66, H = T + pk.length * RH + 12;
+  const fwd = p => p.src === a && (!sp || p.sp === sp);
+  let s = `<text x="${X0}" y="20" text-anchor="middle" class="lh">${esc(a + (sp ? ':' + sp : ''))}</text><text x="${X0}" y="36" text-anchor="middle" class="ax">origem</text><text x="${X1}" y="20" text-anchor="middle" class="lh">${esc(b + (dp ? ':' + dp : ''))}</text><text x="${X1}" y="36" text-anchor="middle" class="ax">destino</text>`;
+  s += `<line x1="${X0}" y1="46" x2="${X0}" y2="${H - 6}" class="ll"/><line x1="${X1}" y1="46" x2="${X1}" y2="${H - 6}" class="ll"/>`;
+  pk.forEach((p, i) => {
+    const y = T + i * RH, f = fwd(p), xs = f ? X0 : X1, xe = f ? X1 : X0, dir = f ? -1 : 1, sev = A.flagPk.get(p.n), col = sev ? sevColor(sev) : f ? 'var(--c0)' : 'var(--c3)', rst = p.proto === 'TCP' && (p.fl & 4);
+    s += `<g style="color:${col}"><line x1="${xs}" y1="${y}" x2="${xe + dir * 2}" y2="${y}" style="stroke:currentColor;stroke-width:1.6px"/><path d="M${xe} ${y}l${dir * 8} -4v8z" style="fill:currentColor"/></g>`
+      + `<text x="${(X0 + X1) / 2}" y="${y - 5}" text-anchor="middle" class="lt${rst ? ' rst' : ''}">${esc(ladderLabel(p))}</text>`
+      + `<text x="6" y="${y + 4}" class="ax">+${(p.t - t0).toFixed(4)} s</text><text x="${W - 6}" y="${y + 4}" text-anchor="end" class="ln" data-act="lad-go" data-v="${p.n}">#${p.n}</text>`;
+  });
+  let dlg = document.getElementById('ladder-dlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'ladder-dlg'; dlg.className = 'dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); }
+  dlg.innerHTML = `<div class="dlg-in"><div class="card-h"><h3>Esquema da conversa <span class="mono sm">${esc(proto)}</span></h3><button type="button" data-act="lad-close">Fechar</button></div>
+    <p class="muted sm">${all.length > CAP ? `Mostrados os primeiros ${CAP} de ${fmtNum(all.length)} pacotes. ` : `${fmtNum(all.length)} pacotes. `}Azul: da origem para o destino · rosa: no sentido contrário · cor de alerta: pacote com alerta. Clique no número para abrir o pacote.</p>
+    <svg viewBox="0 0 ${W} ${H}" class="ladder" role="img" aria-label="Esquema dos pacotes da conversa" style="width:100%;height:auto">${s}</svg></div>`;
+  if (!dlg.open) dlg.showModal();
+}
+function ladderAct(d) {
+  const dlg = document.getElementById('ladder-dlg');
+  if (d.act === 'lad-close') return dlg && dlg.close();
+  if (d.act === 'lad-go') { if (dlg) dlg.close(); return gotoPacket(+d.v); }
+  if (d.act === 'lad-open') { const [pr, a, sp, b, dp] = d.v.split('|'); return showLadder(pr, a, +sp, b, +dp); }
+}
+function mapAct(d) {
+  const M = mapState();
+  if (d.act === 'map-fit') return mapFit();
+  if (d.act === 'map-amb') { M.amb = !M.amb; const b = $('#map-amb'); if (b) b.textContent = MAP_AMB[M.amb ? 'on' : 'off']; if (M.amb) mapAmbStart(); else { const g = $('#map-a'); if (g) g.innerHTML = ''; M.ap = []; } return; }
+  if (d.act === 'map-labels') { M.labels = M.labels === 'auto' ? 'all' : M.labels === 'all' ? 'none' : 'auto'; const b = $('#map-lab'); if (b) b.textContent = MAP_LAB[M.labels]; return mapApply(); }
+  if (d.act === 'map-back') return mapBack();
+  if (d.act === 'map-sel') { mapSelect({ t: 'h', id: d.v }); return mapCenter(d.v); }
+  if (d.act === 'map-full') { const c = $('.map-card'); if (document.fullscreenElement) document.exitFullscreen(); else if (c && c.requestFullscreen) c.requestFullscreen(); return; }
+  if (d.act === 'map-relay') { M.laySig = undefined; M.fitted = ''; A.dirty.add('map'); return renderTab('map'); }
+  if (d.act === 'map-play') return mapPlay();
+  if (d.act === 'map-stop') { M.playing = false; cancelAnimationFrame(M.raf); M.cur = A.fs.t0; M.lit = []; mapClearPulses(); mapTick(); const b = $('#map-play'); if (b) b.textContent = '▶ Repetir'; mapTime(); mapApply(); return; }
+  if (d.act === 'map-pk') { const [a, b] = d.v.split('|'); $('#f-text').value = 'ip:' + a + (b ? ' ip:' + b : ''); applyFilters(); return showTab('packets'); }
+}
 
 const RZ_FMT = [['suricata', 'Suricata', 'suri'], ['sigma', 'Sigma', 'sigma'], ['elastic', 'Elastic / Kibana', 'es'], ['wazuh', 'Wazuh', 'wz'], ['zeek', 'Zeek', 'intel'], ['arkime', 'Arkime', ''], ['wireshark', 'Wireshark / BPF', ''], ['contencao', 'Contenção', ''], ['readme', 'README e teste', '']];
 const RZ_NOTE = {

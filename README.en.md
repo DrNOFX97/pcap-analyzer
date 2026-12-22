@@ -81,6 +81,7 @@ The page carries a Content-Security-Policy that forbids any network request (`co
 * A zip export, an IOC CSV, a timeline and a JSON report.
 * Reassembled TCP streams and files extracted from HTTP, with a CSV list and a ZIP.
 * Windowed reading, to open large captures without loading them whole.
+* Interactive traffic map: a graph of hosts and links (up to 150), coloured by protocol, with zoom, dragging, protocol and alert filters, a details panel per host or link, an animated replay of the capture over time (1× to 300×, with alerts appearing as they happen), weighting by packets or bytes, full screen, ambient animation on the busiest links (can be switched off, and off by default when the system asks for reduced motion), a labels button (auto, all, none) and navigation history with Back and links between peers. In the Conversations tab, each conversation has a packet diagram between source and destination.
 * Suricata rule testing in the browser itself: runs the pack’s rules (or a `.rules` file of your own) over the capture and shows which fire and on which packet. It covers `content` (with `nocase`, `depth`, `offset`, `distance`, `within`, `startswith`, `endswith`), `pcre`, `flow`, `flags`, `dsize` and the HTTP, DNS, TLS and JA3 buffers. It evaluates packet by packet, without reassembling streams, and marks keywords it does not support as “cannot evaluate”. It does not replace Suricata.
 * Printing to PDF.
 
