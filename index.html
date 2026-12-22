@@ -152,6 +152,10 @@ svg.map{width:100%;height:auto;max-height:70vh;background:var(--card);border:1px
 .ml{fill:var(--txt);pointer-events:none;display:none;paint-order:stroke;stroke:var(--card);stroke-width:3px}.ml.top,.ml.show,#map-l.lab-all .ml{display:block}#map-l.lab-none .ml{display:none!important}
 .map-info{border:1px solid var(--bd);border-radius:var(--rad-s);padding:10px;overflow:auto;max-height:70vh}.map-info h4{margin:0 0 6px;word-break:break-all}
 .ml-leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}.ml-k i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+
+.f-qerr{font-size:11.5px;margin:-4px 0 6px}.f-help{margin:0 0 8px;font-size:12px}.f-help summary{cursor:pointer;color:var(--acc2)}.f-help code{font-size:11px}.qex{padding-left:16px;margin:2px 0}.qex code{cursor:pointer}.qex code:hover{text-decoration:underline}
+.nbox{margin:8px 0}.nbox textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:13px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rad-s);padding:6px 8px;resize:vertical}
+button.star.on{color:var(--c1);border-color:var(--c1)}button.star.mini{padding:1px 7px}.nm{color:var(--c1);margin-left:4px;font-size:11px}td.nt textarea{width:100%;min-width:220px;font:inherit;font-size:12.5px;background:var(--card);color:var(--txt);border:1px solid var(--bd);border-radius:var(--rad-s);padding:4px 6px}
 .chart .edge{stroke:var(--muted);opacity:.35}.chart .node{stroke:var(--card);stroke-width:1.5}.chart .node.flag{stroke-width:3.5}
 .donut-c{font-size:17px;font-weight:700;fill:var(--txt);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .donut{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.legend{list-style:none;margin:0;padding:0;flex:1;min-width:140px}
@@ -2820,7 +2824,7 @@ function chartGraph(nodes, edges, flagged) {
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const A = { ctx: null, full: null, fs: null, fp: [], mask: null, findings: [], iocs: [], idx: null, file: null, filt: null, tab: 'overview', sub: 'dns', page: 0, sel: 0, sort: {}, reveal: false, dirty: new Set(), tl: 'p', flagPk: new Map(), allIoc: false, hexAll: false, cfg: null, caso: '', rsel: new Set(), names: new Map(), prio: null, pack: null, rzFmt: 'suricata', rzPar: false, rzWrap: false, defang: false, tlInfo: false, loadedAt: null, oneDay: true };
-const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['map', 'Mapa'], ['files', 'Ficheiros'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['export', 'Exportar']];
+const TABS = [['overview', 'Visão geral'], ['incident', 'Incidente'], ['alerts', 'Alertas'], ['iocs', 'IOCs'], ['rules', 'Regras SIEM'], ['packets', 'Pacotes'], ['flows', 'Conversas'], ['map', 'Mapa'], ['files', 'Ficheiros'], ['proto', 'Protocolos'], ['mitre', 'MITRE ATT&CK'], ['cve', 'CVE'], ['notes', 'Notas'], ['export', 'Exportar']];
 const PAGE = 200;
 const sevColor = s => 'var(--sev-' + s + ')';
 const sevBadge = s => `<span class="badge sev-${s}">${SEV[s].l}</span>`;
@@ -2874,7 +2878,7 @@ async function handleFile(file) {
     markWeakJa3(A.iocs, ctx, findings); A.names = buildNames(ctx); A.prio = incidentPriority(findings);
     A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.map = null; A.rzTest = null; A.rzRun = false; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
     A.oneDay = new Date(full.t0 * 1000).toISOString().slice(0, 10) === new Date(full.t1 * 1000).toISOString().slice(0, 10);
-    A.file = { name: file.name, size: file.size, sha };
+    A.file = { name: file.name, size: file.size, sha }; A.notes = notesLoad(); A.pkFind = null; A.notesClr = 0;
     A.flagPk = new Map(); for (const f of findings) for (const e of f.ev) { const o = A.flagPk.get(e.n); if (!o || SEV[f.sev].o < SEV[o].o) A.flagPk.set(e.n, f.sev); }
     A.byMitre = new Map(); A.byCve = new Map();
     for (const f of findings) { for (const m of f.mitre) { if (!A.byMitre.has(m)) A.byMitre.set(m, []); A.byMitre.get(m).push(f); } for (const c of f.cve) { if (!A.byCve.has(c)) A.byCve.set(c, []); A.byCve.get(c).push(f); } }
@@ -2905,15 +2909,16 @@ function buildShell() {
   $('#filters').innerHTML = `
     <div class="f-head"><h2>Filtros</h2><button type="button" id="f-reset" data-act="reset">Repor</button></div>
     <div class="f-count" id="f-count"></div>
-    <label class="fl">Pesquisa<input type="search" id="f-text" placeholder="ip:10.0.0.5 port:443 !dns texto" autocomplete="off"></label>
-    <div class="f-hint">Termos separados por espaço (E). Prefixos <code>ip:</code> <code>port:</code> <code>!</code> (excluir).</div>
+    <label class="fl">Pesquisa<input type="search" id="f-text" placeholder="ip:10.0.0.0/24 dport:80|443 !dns texto" autocomplete="off"></label>
+    <div class="f-hint">Termos separados por espaço (E), <code>or</code> entre termos (OU), <code>!</code> para excluir, <code>a|b</code> dentro de um valor (OU).</div><div class="f-qerr err-t" id="f-qerr" role="status"></div>
+    <details class="f-help"><summary>Sintaxe da pesquisa</summary><p class="sm"><b>Endereços:</b> <code>ip:</code> <code>src:</code> <code>dst:</code> (IP, prefixo <code>10.0.</code> ou rede <code>10.0.0.0/24</code>), <code>mac:</code><br><b>Portas:</b> <code>port:</code> <code>sport:</code> <code>dport:</code> (<code>80</code>, <code>1024-2048</code>, <code>&gt;1023</code>)<br><b>Protocolo:</b> <code>proto:tcp</code> <code>app:dns</code> <code>flag:syn+ack</code> <code>scope:IE</code> <code>flow:ipA:portA-ipB:portB</code> (os dois sentidos de uma conversa)<br><b>Números:</b> <code>len:</code> <code>payload:</code> <code>ttl:</code> <code>n:</code> (nº do pacote) <code>t:</code> (segundos desde o início), com <code>&gt; &lt; &gt;= &lt;= != a-b</code><br><b>Texto:</b> <code>info:</code> <code>dns:</code> <code>http:</code> <code>sni:</code> <code>note:</code> ou um termo solto; aspas para frases<br><b>Estado:</b> <code>has:alert</code> <code>has:payload</code> <code>has:star</code> <code>has:note</code> <code>alert:high</code> <code>alert:F001</code></p><p class="sm">Exemplos (clique):</p><ul class="sm qex">${Q_EXAMPLES.map(x => `<li><code data-act="q-ex" data-v="${esc(x)}">${esc(x)}</code></li>`).join('')}</ul></details>
     <div class="f-time"><label>Início (s)<input type="number" id="f-t0" min="0" step="any"></label><label>Fim (s)<input type="number" id="f-t1" min="0" step="any"></label></div>
     <label class="cb"><input type="checkbox" id="f-pay"><span class="cb-l">Só pacotes com payload</span></label>
     ${cbGroup('Protocolos', 'proto', protos.map(([k, v]) => ({ v: k, l: k, c: fmtNum(v.pkts) })))}
     ${cbGroup('Âmbito', 'scope', Object.keys(SCOPES).filter(k => scC[k]).map(k => ({ v: k, l: SCOPES[k], c: fmtNum(scC[k]) })))}
     ${cbGroup('Severidade dos alertas', 'sev', Object.keys(SEV).map(k => ({ v: k, l: SEV[k].l, c: sevC[k] || 0, dot: sevColor(k) })))}
     ${cbGroup('Categoria dos alertas', 'cat', CATS.filter(c => catC[c]).map(c => ({ v: c, l: c, c: catC[c] })))}`;
-  $('#tabs').innerHTML = TABS.map(t => (t[0] === TAB_SEP ? '<span class="tab-sep" aria-hidden="true"></span>' : '') + `<button type="button" class="tab" data-tab="${t[0]}" role="tab">${t[1]}${t[0] === 'alerts' ? ` <span class="pill">${A.findings.length}</span>` : ''}${t[0] === 'incident' ? ` <span class="pill prio-${A.prio.p.toLowerCase()}">${A.prio.p}</span>` : ''}</button>`).join('');
+  $('#tabs').innerHTML = TABS.map(t => (t[0] === TAB_SEP ? '<span class="tab-sep" aria-hidden="true"></span>' : '') + `<button type="button" class="tab" data-tab="${t[0]}" role="tab">${t[1]}${t[0] === 'alerts' ? ` <span class="pill">${A.findings.length}</span>` : ''}${t[0] === 'notes' ? ` <span class="pill" id="notes-pill"${notesCount() ? '' : ' hidden'}>${notesCount()}</span>` : ''}${t[0] === 'incident' ? ` <span class="pill prio-${A.prio.p.toLowerCase()}">${A.prio.p}</span>` : ''}</button>`).join('');
   $('#panels').innerHTML = [...TABS].sort((a, b) => pOrd(a[0]) - pOrd(b[0])).map(t => `<section class="panel" id="p-${t[0]}" role="tabpanel" data-ph="${t[0] === 'overview' ? '' : esc(pHead(t[0]))}" hidden></section>`).join('');
 }
 function readFilters() {
@@ -2927,20 +2932,6 @@ function resetFilters(first) {
 }
 let _ft = 0;
 function scheduleFilters() { clearTimeout(_ft); _ft = setTimeout(applyFilters, 160); }
-function pktMatcher(text) {
-  const toks = text.split(/\s+/).filter(Boolean).map(t => { const neg = t[0] === '!'; if (neg) t = t.slice(1); let k = 'x'; if (t.startsWith('ip:')) { k = 'ip'; t = t.slice(3); } else if (t.startsWith('port:')) { k = 'port'; t = t.slice(5); } return { neg, k, t }; }).filter(t => t.t);
-  if (!toks.length) return null;
-  return p => {
-    for (const x of toks) {
-      let m;
-      if (x.k === 'ip') m = p.src === x.t || p.dst === x.t || (x.t.endsWith('.') && (p.src.startsWith(x.t) || p.dst.startsWith(x.t)));
-      else if (x.k === 'port') m = String(p.sp) === x.t || String(p.dp) === x.t;
-      else m = (p.src + ' ' + p.dst + ' ' + pLabel(p) + ' ' + p.proto + ' ' + p.info + ' ' + p.sp + ' ' + p.dp).toLowerCase().indexOf(x.t) >= 0;
-      if (x.neg ? m : !m) return false;
-    }
-    return true;
-  };
-}
 function applyFilters() {
   readFilters();
   const f = A.filt, F = A.full, mt = pktMatcher(f.text), all = A.ctx.pkts, arr = [];
@@ -2976,7 +2967,7 @@ function onChange(e) {
   else if ('rtimp' in t.dataset) rtImport(t);
   else if (t.dataset.cfg) rzCfg(t);
 }
-function onInput(e) { if (e.target.id === 'f-text') scheduleFilters(); else if (e.target.id === 'goto') { /* só no Enter */ } }
+function onInput(e) { if (e.target.dataset && e.target.dataset.note) noteInput(e.target); else if (e.target.id === 'f-text') scheduleFilters(); else if (e.target.id === 'goto') { /* só no Enter */ } }
 function onClick(e) {
   const el = e.target.closest('[data-tab],[data-sub],[data-goto],[data-sel],[data-sort],[data-act],[data-flow],[data-follow],[data-fdl],[data-find],[data-pg]');
   if (!el) return;
@@ -3002,6 +2993,8 @@ function onClick(e) {
     if (d.act === 'copy') return copyText(d.v, el);
     if (d.act.startsWith('rz-')) return rzAct(d, el);
     if (d.act.startsWith('map-')) { e.preventDefault(); return mapAct(d); }
+    if (d.act.startsWith('note-')) { e.preventDefault(); return notesAct(d); }
+    if (d.act === 'q-ex') { $('#f-text').value = d.v; return applyFilters(); }
     if (d.act.startsWith('lad-')) { e.preventDefault(); return ladderAct(d); }
   }
 }
@@ -3035,7 +3028,7 @@ function renderTab(t, force) {
   const el = $('#p-' + t); if (!el) return;
   if (!force && !A.dirty.has(t)) return;
   A.dirty.delete(t);
-  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, map: rMap, files: rFiles, proto: rProto, iocs: rIocs, rules: rRules, mitre: rMitre, cve: rCve, export: rExport }[t];
+  const fn = { overview: rOverview, incident: rIncident, alerts: rAlerts, packets: rPackets, flows: rFlows, map: rMap, files: rFiles, proto: rProto, iocs: rIocs, rules: rRules, notes: rNotes, mitre: rMitre, cve: rCve, export: rExport }[t];
   el.innerHTML = fn();
   if (t === 'map') mapBind();
 }
@@ -3103,7 +3096,7 @@ function rAlerts() {
 function rPackets() {
   const arr = A.fp, np = Math.max(1, Math.ceil(arr.length / PAGE)); if (A.page >= np) A.page = np - 1;
   const rows = arr.slice(A.page * PAGE, A.page * PAGE + PAGE);
-  const body = rows.map(p => { const fs = A.flagPk.get(p.n); return `<tr data-sel="${p.n}" class="${A.sel === p.n ? 'sel ' : ''}${fs ? 'fl sev-b-' + fs : ''}"><td>${p.n}</td><td class="mono">${rel(p.t)}</td><td class="mono">${esc(p.src || p.smac)}</td><td class="mono">${esc(p.dst || p.dmac)}</td><td><span class="pr">${esc(pLabel(p))}</span></td><td class="r">${p.len}</td><td class="info">${esc(cut(p.info, 160))}</td></tr>`; }).join('');
+  const body = rows.map(p => { const fs = A.flagPk.get(p.n); return `<tr data-sel="${p.n}" class="${A.sel === p.n ? 'sel ' : ''}${fs ? 'fl sev-b-' + fs : ''}"><td>${p.n}${noteMark(p.n)}</td><td class="mono">${rel(p.t)}</td><td class="mono">${esc(p.src || p.smac)}</td><td class="mono">${esc(p.dst || p.dmac)}</td><td><span class="pr">${esc(pLabel(p))}</span></td><td class="r">${p.len}</td><td class="info">${esc(cut(p.info, 160))}</td></tr>`; }).join('');
   const sel = A.sel ? A.ctx.pkts[A.sel - 1] : null;
   return `<div class="card-h"><h3>Pacotes</h3><div class="pager"><button type="button" data-pg="-1" ${A.page === 0 ? 'disabled' : ''}>◀</button><span>página ${A.page + 1} / ${np}</span><button type="button" data-pg="1" ${A.page >= np - 1 ? 'disabled' : ''}>▶</button><input id="goto" type="number" min="1" placeholder="Ir para #" onkeydown="if(event.key==='Enter')document.querySelector('[data-act=go]').click()"><button type="button" data-act="go">Ir</button></div></div>
   <div class="tw tall"><table class="t pk"><thead><tr><th>Nº</th><th>t (s)</th><th>Origem</th><th>Destino</th><th>Proto.</th><th class="r">Tam.</th><th>Info</th></tr></thead><tbody>${body}</tbody></table></div>
@@ -3125,6 +3118,7 @@ function pktDetail(p) {
   const lim = A.hexAll ? bytes.length : Math.min(bytes.length, 512);
   let hex = ''; for (let i = 0; i < lim; i += 16) { let h = '', a = ''; for (let j = 0; j < 16; j++) { if (i + j < lim) { const b = bytes[i + j]; h += HEX[b] + ' '; a += b >= 32 && b < 127 ? esc(String.fromCharCode(b)) : '.'; } else h += '   '; if (j === 7) h += ' '; } hex += i.toString(16).padStart(4, '0') + '  ' + h + ' ' + a + '\n'; }
   return `<section class="card detail"><div class="card-h"><h3>Pacote #${p.n}</h3>${p.proto === 'TCP' ? `<button type="button" data-follow="${esc(p.src + '|' + p.sp + '|' + p.dst + '|' + p.dp)}">Seguir fluxo TCP</button>` : ''}</div><dl class="meta">${rows.map(r => `<dt>${esc(r[0])}</dt><dd class="mono sm">${esc(r[1])}</dd>`).join('')}${related.length ? `<dt>Alertas</dt><dd>${related.map(f => sevBadge(f.sev) + ` <a href="#" data-find="${f.id}">${esc(f.title)}</a>`).join('<br>')}</dd>` : ''}</dl>
+  ${noteBox('p' + p.n, 'este pacote')}
   <pre class="hex">${hex}</pre>${bytes.length > 512 ? `<button type="button" data-act="hexall">${A.hexAll ? 'Mostrar só os primeiros 512 bytes' : 'Mostrar todos os ' + bytes.length + ' bytes'}</button>` : ''}</section>`;
 }
 
@@ -4171,7 +4165,7 @@ function mapInfo() {
     h += `<h4 class="mono">${esc(x.ip)}</h4><dl class="meta"><dt>Tipo</dt><dd>${x.cls === 'int' ? 'Interno' : x.cls === 'mc' ? 'Multicast' : 'Externo'}</dd><dt>Pacotes</dt><dd>${fmtNum(x.p)}</dd><dt>Enviado</dt><dd>${fmtBytes(x.tx)}</dd><dt>Recebido</dt><dd>${fmtBytes(x.rx)}</dd><dt>Pares no mapa</dt><dd>${D.nb.get(x.ip).size}</dd><dt>Protocolos</dt><dd>${[...pr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([l, c]) => esc(l) + ' ' + fmtNum(c)).join(' · ') || '—'}</dd></dl>`
       + (fl.length ? `<h5>Alertas</h5><ul class="sm">${fl.slice(0, 8).map(f => `<li>${sevBadge(f.sev)} <a href="#" data-find="${f.id}">${esc(f.id)}</a> ${esc(f.title)}</li>`).join('')}</ul>` : '')
       + (peers.length ? `<h5>Principais pares</h5><ul class="sm map-peers">${peers.map(e => { const o = e.a === x.ip ? e.z : e.a; return `<li><a href="#" data-act="map-sel" data-v="${esc(o)}" class="mono">${esc(o)}</a> · ${fmtNum(e.p)} pacotes</li>`; }).join('')}</ul>` : '')
-      + `<div class="acts"><button type="button" data-act="map-pk" data-v="${esc(x.ip)}">Ver pacotes</button></div>`;
+      + `<div class="acts"><button type="button" data-act="map-pk" data-v="${esc(x.ip)}">Ver pacotes</button></div>` + noteBox('h' + x.ip, 'este host');
   } else {
     const e = D.edges[s.id]; if (!e) { M.sel = null; return mapInfo(); }
     h += `<h4 class="mono"><a href="#" data-act="map-sel" data-v="${esc(e.a)}">${esc(e.a)}</a> ⇄ <a href="#" data-act="map-sel" data-v="${esc(e.z)}">${esc(e.z)}</a></h4><dl class="meta"><dt>Pacotes</dt><dd>${fmtNum(e.p)}</dd><dt>Bytes</dt><dd>${fmtBytes(e.b)}</dd><dt>Primeiro</dt><dd class="mono">+${(e.t0 - A.full.t0).toFixed(3)} s</dd><dt>Último</dt><dd class="mono">+${(e.t1 - A.full.t0).toFixed(3)} s</dd><dt>Protocolos</dt><dd>${[...e.pr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([l, c]) => esc(l) + ' ' + fmtNum(c)).join(' · ')}</dd></dl>
@@ -4363,6 +4357,167 @@ function mapAct(d) {
   if (d.act === 'map-pk') { const [a, b] = d.v.split('|'); $('#f-text').value = 'ip:' + a + (b ? ' ip:' + b : ''); applyFilters(); return showTab('packets'); }
 }
 
+/* ---------- Linguagem de pesquisa de pacotes ---------- */
+const Q_KEYS = { ip: 'ip', src: 'src', dst: 'dst', mac: 'mac', port: 'port', sport: 'sport', dport: 'dport', proto: 'proto', app: 'app', flag: 'flag', flags: 'flag', len: 'len', size: 'len', payload: 'pl', pl: 'pl', ttl: 'ttl', vlan: 'vlan', scope: 'scope', n: 'n', no: 'n', pkt: 'n', t: 't', time: 't', info: 'info', text: 'info', dns: 'dns', http: 'http', sni: 'sni', has: 'has', alert: 'alert', note: 'note', flow: 'flow', conv: 'flow' };
+const Q_FLAGS = { fin: 1, syn: 2, rst: 4, psh: 8, ack: 16, urg: 32, ece: 64, cwr: 128 };
+const Q_EXAMPLES = ['ip:10.0.0.0/24 dport:80|443', 'proto:tcp flag:syn !flag:ack', 'len:>1200 has:alert', 'alert:high or alert:critical', 'flow:10.0.0.66-10.0.0.10:80', 'sni:example or dns:example', 'has:star|note', 't:10-60 !proto:dns'];
+function qNum(v) {
+  let m = /^(>=|<=|!=|>|<|=)?(-?\d+(?:\.\d+)?)$/.exec(v);
+  if (m) { const a = +m[2]; switch (m[1]) { case '>': return x => x > a; case '<': return x => x < a; case '>=': return x => x >= a; case '<=': return x => x <= a; case '!=': return x => x !== a; default: return x => x === a; } }
+  m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(v); if (m) { const lo = +m[1], hi = +m[2]; return x => x >= lo && x <= hi; }
+  return null;
+}
+function qIp(v) {
+  v = v.toLowerCase();
+  if (v.includes('/')) { const [b, l] = v.split('/'), bn = rtIp4(b), len = +l; if (bn === null || !(len >= 0 && len <= 32)) return null; const mask = len === 0 ? 0 : (0xffffffff << (32 - len)) >>> 0; return ip => { const n = rtIp4(ip); return n !== null && ((n & mask) >>> 0) === ((bn & mask) >>> 0); }; }
+  if (v.endsWith('.') || v.endsWith(':')) return ip => ip.toLowerCase().startsWith(v);
+  return ip => ip.toLowerCase() === v;
+}
+function qFindMap() {
+  if (A.pkFind && A.pkFind.src === A.findings) return A.pkFind.map;
+  const m = new Map(); for (const f of A.findings) for (const e of f.ev) { let a = m.get(e.n); if (!a) m.set(e.n, a = []); if (!a.includes(f)) a.push(f); }
+  A.pkFind = { src: A.findings, map: m }; return m;
+}
+/* Devolve p => bool para uma chave e um valor, ou { err } */
+function qPred(key, v) {
+  const lv = v.toLowerCase(), alts = lv.split('|').filter(Boolean);
+  const anyOf = mk => { const fs = []; for (const a of alts) { const f = mk(a); if (!f) return { err: 'valor inválido «' + a + '» em ' + key + ':' }; fs.push(f); } return fs.length === 1 ? fs[0] : p => fs.some(f => f(p)); };
+  const num = get => anyOf(a => { const f = qNum(a); return f ? p => { const x = get(p); return x !== undefined && f(x); } : null; });
+  switch (key) {
+    case 'ip': return anyOf(a => { const f = qIp(a); return f && (p => !!p.src && (f(p.src) || f(p.dst))); });
+    case 'src': return anyOf(a => { const f = qIp(a); return f && (p => !!p.src && f(p.src)); });
+    case 'dst': return anyOf(a => { const f = qIp(a); return f && (p => !!p.dst && f(p.dst)); });
+    case 'mac': return anyOf(a => p => (p.smac && p.smac.toLowerCase().includes(a)) || (p.dmac && p.dmac.toLowerCase().includes(a)));
+    case 'port': return anyOf(a => { const f = qNum(a); return f && (p => (p.sp !== 0 || p.dp !== 0) && (f(p.sp) || f(p.dp))); });
+    case 'sport': return anyOf(a => { const f = qNum(a); return f && (p => f(p.sp)); });
+    case 'dport': return anyOf(a => { const f = qNum(a); return f && (p => f(p.dp)); });
+    case 'proto': return anyOf(a => p => p.proto.toLowerCase() === a || pLabel(p).toLowerCase() === a);
+    case 'app': return anyOf(a => p => pLabel(p).toLowerCase() === a);
+    case 'flag': return anyOf(a => { let mask = 0; for (const n of a.split(/[+,]/)) { if (!(n in Q_FLAGS)) return null; mask |= Q_FLAGS[n]; } return p => p.proto === 'TCP' && (p.fl & mask) === mask; });
+    case 'len': return num(p => p.len);
+    case 'pl': return num(p => p.pl);
+    case 'ttl': return num(p => p.ttl);
+    case 'vlan': return num(p => p.vlan);
+    case 'n': return num(p => p.n);
+    case 't': return num(p => p.t - A.full.t0);
+    case 'flow': return anyOf(a => {
+      const ep = t => { const m = /^([^:]+?)(?::(\d+))?$/.exec(t); return m ? { ip: m[1], port: m[2] === undefined ? -1 : +m[2] } : null; };
+      const hit = (e, ip, port) => ip === e.ip && (e.port < 0 || e.port === port);
+      const parts = a.split(/[-~]/).length === 2 && !/^\d+-\d+$/.test(a) ? a.split(/[-~]/) : [a];
+      const E = parts.map(ep); if (E.some(x => !x)) return null;
+      if (E.length === 1) return p => !!p.src && (p.proto === 'TCP' || p.proto === 'UDP') && (hit(E[0], p.src.toLowerCase(), p.sp) || hit(E[0], p.dst.toLowerCase(), p.dp));
+      return p => !!p.src && (hit(E[0], p.src.toLowerCase(), p.sp) && hit(E[1], p.dst.toLowerCase(), p.dp) || hit(E[1], p.src.toLowerCase(), p.sp) && hit(E[0], p.dst.toLowerCase(), p.dp));
+    });
+    case 'scope': return anyOf(a => p => (p.sc || '').toLowerCase() === a);
+    case 'info': return anyOf(a => p => p.info.toLowerCase().includes(a));
+    case 'dns': return anyOf(a => p => p.app === 'DNS' && p.info.toLowerCase().includes(a));
+    case 'http': return anyOf(a => p => p.app === 'HTTP' && p.info.toLowerCase().includes(a));
+    case 'sni': return anyOf(a => p => { const m = /sni=(\S+)/i.exec(p.info); return !!m && m[1].toLowerCase().includes(a); });
+    case 'note': return anyOf(a => p => { const n = noteOf('p' + p.n); return !!n && n.t.toLowerCase().includes(a); });
+    case 'has': return anyOf(a => {
+      if (a === 'alert' || a === 'finding') return p => A.flagPk.has(p.n);
+      if (a === 'payload') return p => p.pl > 0;
+      if (a === 'note') return p => { const n = noteOf('p' + p.n); return !!(n && n.t); };
+      if (a === 'star' || a === 'bookmark' || a === 'mark') return p => { const n = noteOf('p' + p.n); return !!(n && n.s); };
+      return null;
+    });
+    case 'alert': return anyOf(a => {
+      const sev = Object.keys(SEV).find(k => k === a || SEV[k].l.toLowerCase() === a);
+      if (sev) return p => { const l = qFindMap().get(p.n); return !!l && l.some(f => f.sev === sev); };
+      if (/^f\d+$/.test(a)) return p => { const l = qFindMap().get(p.n); return !!l && l.some(f => f.id.toLowerCase() === a); };
+      return null;
+    });
+  }
+  return { err: 'chave desconhecida «' + key + ':»' };
+}
+function parseQuery(text) {
+  const errs = [], groups = [[]], toks = text.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+  for (let tok of toks) {
+    if (/^(or|\|\|)$/i.test(tok)) { if (groups[groups.length - 1].length) groups.push([]); continue; }
+    let neg = false; if (tok[0] === '!' && tok.length > 1) { neg = true; tok = tok.slice(1); }
+    let f = null; const m = /^([a-z]{1,10}):(.*)$/i.exec(tok);
+    if (m && m[2] !== '' && !/^[0-9a-f:]+$/i.test(tok)) {
+      const key = Q_KEYS[m[1].toLowerCase()], val = m[2].replace(/^"|"$/g, '');
+      if (!key) { errs.push('chave desconhecida «' + m[1] + ':»'); continue; }
+      const r = qPred(key, val); if (r && r.err) { errs.push(r.err); continue; } f = r;
+    } else {
+      const t = tok.replace(/^"|"$/g, '').toLowerCase(); if (!t) continue;
+      f = p => (p.src + ' ' + p.dst + ' ' + pLabel(p) + ' ' + p.proto + ' ' + p.info + ' ' + p.sp + ' ' + p.dp).toLowerCase().indexOf(t) >= 0;
+    }
+    groups[groups.length - 1].push(neg ? (g => p => !g(p))(f) : f);
+  }
+  const gs = groups.filter(g => g.length);
+  return { fn: gs.length ? (gs.length === 1 && gs[0].length === 1 ? gs[0][0] : p => gs.some(g => g.every(f => f(p)))) : null, errs };
+}
+function pktMatcher(text) {
+  const q = parseQuery(text), e = $('#f-qerr'); if (e) e.textContent = q.errs.join(' · ');
+  return q.fn;
+}
+
+/* ---------- Notas e marcadores ---------- */
+const NOTE_MAX = 4000;
+function notesKey() { return 'pcap-notes:' + A.file.sha.slice(0, 24); }
+function notesLoad() {
+  const m = new Map();
+  try { const o = JSON.parse(localStorage.getItem(notesKey()) || '{}'); for (const k in o) if (/^[ph]/.test(k)) m.set(k, { s: !!o[k][0], t: String(o[k][1] || '').slice(0, NOTE_MAX) }); } catch (e) { /* sem storage */ }
+  return m;
+}
+let _nsv = 0;
+function notesSave() {
+  clearTimeout(_nsv);
+  _nsv = setTimeout(() => {
+    const o = {}; for (const [k, v] of A.notes) if (v.s || v.t) o[k] = [v.s ? 1 : 0, v.t];
+    try { if (Object.keys(o).length) localStorage.setItem(notesKey(), JSON.stringify(o)); else localStorage.removeItem(notesKey()); A.notesErr = false; } catch (e) { A.notesErr = true; }
+  }, 400);
+}
+const noteOf = k => A.notes && A.notes.get(k);
+function noteSet(k, patch) {
+  const v = Object.assign({ s: false, t: '' }, A.notes.get(k), patch);
+  if (v.s || v.t) A.notes.set(k, v); else A.notes.delete(k);
+  notesSave(); notesPill(); A.dirty.add('notes'); A.dirty.add('packets');
+}
+function notesCount() { let n = 0; for (const v of A.notes.values()) if (v.s || v.t) n++; return n; }
+function notesPill() { const p = $('#notes-pill'); if (p) { const n = notesCount(); p.textContent = n; p.hidden = !n; } }
+function noteBox(key, what) {
+  const v = noteOf(key) || { s: false, t: '' };
+  return `<div class="nbox"><button type="button" class="star${v.s ? ' on' : ''}" data-act="note-star" data-v="${esc(key)}" aria-pressed="${v.s}">${v.s ? '★' : '☆'} Marcador</button>
+    <textarea data-note="${esc(key)}" rows="3" maxlength="${NOTE_MAX}" placeholder="Nota sobre ${esc(what)}. Fica guardada só neste browser." spellcheck="false" aria-label="Nota">${esc(v.t)}</textarea></div>`;
+}
+function noteInput(t) { noteSet(t.dataset.note, { t: t.value.slice(0, NOTE_MAX) }); }
+function noteMark(n) { const v = noteOf('p' + n); return v ? (v.s ? '<span class="nm" title="Marcador">★</span>' : '') + (v.t ? '<span class="nm" title="Tem nota">✎</span>' : '') : ''; }
+function noteEntries() {
+  const out = [];
+  for (const [k, v] of A.notes) { if (!v.s && !v.t) continue; if (k[0] === 'p') { const p = A.ctx.pkts[+k.slice(1) - 1]; if (p) out.push({ k, kind: 'p', p, v }); } else out.push({ k, kind: 'h', ip: k.slice(1), v }); }
+  return out.sort((a, b) => a.kind === b.kind ? (a.kind === 'p' ? a.p.n - b.p.n : a.ip < b.ip ? -1 : 1) : a.kind === 'p' ? -1 : 1);
+}
+function rNotes() {
+  const E = noteEntries();
+  const rows = E.map(e => {
+    const ref = e.kind === 'p' ? `${pktLink(e.p.n)}</td><td class="mono sm">${rel(e.p.t)}</td><td class="mono sm">${esc(e.p.src || e.p.smac)} → ${esc(e.p.dst || e.p.dmac)} · ${esc(pLabel(e.p))}` : `<span class="mono">${esc(e.ip)}</span> <span class="muted sm">host</span></td><td></td><td><a href="#" data-act="map-pk" data-v="${esc(e.ip)}">ver pacotes</a>`;
+    return `<tr><td><button type="button" class="star mini${e.v.s ? ' on' : ''}" data-act="note-star" data-v="${esc(e.k)}" aria-pressed="${e.v.s}" aria-label="Marcador">${e.v.s ? '★' : '☆'}</button></td><td>${ref}</td><td class="nt"><textarea data-note="${esc(e.k)}" rows="2" maxlength="${NOTE_MAX}" spellcheck="false" aria-label="Nota">${esc(e.v.t)}</textarea></td><td><button type="button" class="mini" data-act="note-del" data-v="${esc(e.k)}" aria-label="Apagar">✕</button></td></tr>`;
+  }).join('');
+  return `<section class="card"><div class="card-h"><h3>Notas e marcadores <span class="muted sm">${E.length}</span></h3><div class="acts">
+      <button type="button" data-act="note-filter"${E.length ? '' : ' disabled'}>Ver só os pacotes marcados</button><button type="button" data-act="note-md"${E.length ? '' : ' disabled'}>Exportar Markdown</button><button type="button" data-act="note-csv"${E.length ? '' : ' disabled'}>Exportar CSV</button><button type="button" data-act="note-clear"${E.length ? '' : ' disabled'}>${A.notesClr ? 'Confirmar: apagar tudo' : 'Apagar tudo'}</button></div></div>
+    <p class="muted sm">Marque pacotes e hosts e escreva notas no detalhe do pacote (separador Pacotes) ou no painel do mapa. Ficam guardadas só neste browser, associadas a esta captura (pelo SHA-256), e entram no relatório JSON. ${A.notesErr ? '<span class="err-t">Não foi possível guardar no browser (sem espaço ou armazenamento bloqueado).</span>' : ''}</p>
+    ${E.length ? `<div class="tw"><table class="t"><thead><tr><th></th><th>Referência</th><th>t (s)</th><th>Detalhe</th><th>Nota</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted pad">Sem notas nem marcadores.</p>'}</section>`;
+}
+function notesAct(d) {
+  const k = d.v;
+  if (d.act === 'note-star') { const v = noteOf(k); noteSet(k, { s: !(v && v.s) }); if (A.tab === 'notes') { renderTab('notes'); return; } const b = document.querySelector(`button.star[data-v="${CSS.escape(k)}"]`); if (b) { const on = !!(noteOf(k) || {}).s; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '★ Marcador' : '☆ Marcador'; } return; }
+  if (d.act === 'note-del') { A.notes.delete(k); notesSave(); notesPill(); A.dirty.add('packets'); A.dirty.add('notes'); return renderTab('notes'); }
+  if (d.act === 'note-clear') { if (!A.notesClr) { A.notesClr = setTimeout(() => { A.notesClr = 0; A.dirty.add('notes'); if (A.tab === 'notes') renderTab('notes'); }, 4000); A.dirty.add('notes'); return renderTab('notes'); } clearTimeout(A.notesClr); A.notesClr = 0; A.notes.clear(); notesSave(); notesPill(); A.dirty.add('packets'); A.dirty.add('notes'); return renderTab('notes'); }
+  if (d.act === 'note-filter') { $('#f-text').value = 'has:star|note'; applyFilters(); return showTab('packets'); }
+  if (d.act === 'note-md' || d.act === 'note-csv') {
+    const E = noteEntries(), cs = rzCaseSlug(A.caso).replace(/_/g, '-');
+    if (d.act === 'note-csv') return dl(cs + '-notas.csv', toCsv(['tipo', 'referencia', 'tempo_s', 'origem', 'destino', 'protocolo', 'marcador', 'nota'], E.map(e => e.kind === 'p' ? ['pacote', e.p.n, rel(e.p.t), e.p.src || e.p.smac, e.p.dst || e.p.dmac, pLabel(e.p), e.v.s ? 'sim' : '', e.v.t] : ['host', e.ip, '', '', '', '', e.v.s ? 'sim' : '', e.v.t])), 'text/csv');
+    const L = ['# Notas do caso ' + A.caso, '', 'Captura: ' + A.file.name + ' (SHA-256 ' + A.file.sha + ')', ''];
+    const P = E.filter(e => e.kind === 'p'), H = E.filter(e => e.kind === 'h');
+    if (P.length) { L.push('## Pacotes', ''); for (const e of P) L.push('- **#' + e.p.n + '** (+' + rel(e.p.t) + ' s) ' + (e.p.src || e.p.smac) + ' → ' + (e.p.dst || e.p.dmac) + ' ' + pLabel(e.p) + (e.v.s ? ' ★' : '') + (e.v.t ? '\n  ' + e.v.t.replace(/\n/g, '\n  ') : '')); L.push(''); }
+    if (H.length) { L.push('## Hosts', ''); for (const e of H) L.push('- **' + e.ip + '**' + (e.v.s ? ' ★' : '') + (e.v.t ? '\n  ' + e.v.t.replace(/\n/g, '\n  ') : '')); L.push(''); }
+    return dl(cs + '-notas.md', L.join('\n'), 'text/markdown;charset=utf-8');
+  }
+}
+
 const RZ_FMT = [['suricata', 'Suricata', 'suri'], ['sigma', 'Sigma', 'sigma'], ['elastic', 'Elastic / Kibana', 'es'], ['wazuh', 'Wazuh', 'wz'], ['zeek', 'Zeek', 'intel'], ['arkime', 'Arkime', ''], ['wireshark', 'Wireshark / BPF', ''], ['contencao', 'Contenção', ''], ['readme', 'README e teste', '']];
 const RZ_NOTE = {
   suricata: 'Para Suricata 7. Ajustar HOME_NET e EXTERNAL_NET no suricata.yaml. As regras de comportamento vêm primeiro; as de IOC começam na base + 5000.',
@@ -4532,6 +4687,7 @@ function reportJson() {
     alertas: A.findings.map(f => ({ id: f.id, severidade: f.sev, categoria: f.cat, confianca: f.conf, titulo: f.title, descricao: f.desc, inicio: tsAbs(f.t0), fim: tsAbs(f.t1), mitre: f.mitre.map(m => ({ id: m, nome: MITRE[m] && MITRE[m].n, url: mitreUrl(m) })), cve: f.cve.map(c => ({ id: c, nome: CVEDB[c] && CVEDB[c].n, url: nvdUrl(c) })), hosts: f.hosts, evidencias: f.ev, recomendacao: f.rec, regras: { incluido: A.rsel.has(f.id), suricata_sids: by(f.id).suri.map(x => x.sid), wazuh_id: by(f.id).wz || null } })),
     iocs: A.iocs.map(i => ({ tipo: i.type, valor: i.value, partilha: defang(i.type, i.value), papel: i.rel, ambito: i.scope || null, severidade: i.sev, confianca: i.conf, nomes: i.type === 'ip' && A.names.get(i.value) ? [...A.names.get(i.value)] : [], primeiro: i.t0 ? tsAbs(i.t0) : null, ultimo: i.t1 ? tsAbs(i.t1) : null, contexto: [...i.roles], alertas: [...i.fids], nas_regras: i.rzStatus || null, ja3_partilhado: i.type === 'ja3' ? !!i.weak : undefined })),
     plano_resposta: responsePlan(A.findings, A.iocs),
+    notas: noteEntries().map(e => e.kind === 'p' ? { tipo: 'pacote', n: e.p.n, marcador: e.v.s, nota: e.v.t, origem: e.p.src || e.p.smac, destino: e.p.dst || e.p.dmac, protocolo: pLabel(e.p) } : { tipo: 'host', ip: e.ip, marcador: e.v.s, nota: e.v.t }),
     regras: P.failed ? { erro: P.failed } : { estado: 'nao_testadas', gerado_em: P.when, contagens: P.counts, sids: P.sids, avisos: P.warn.concat(P.errors) },
   };
   return JSON.stringify(o, null, 2) + '\n';
