@@ -2859,7 +2859,7 @@ async function handleFile(file) {
     const sha = ctx.sha;
     A.ctx = ctx; A.full = full; A.findings = findings; A.iocs = collectIocs(findings, full); A.idx = compromiseIndex(findings);
     markWeakJa3(A.iocs, ctx, findings); A.names = buildNames(ctx); A.prio = incidentPriority(findings);
-    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
+    A.loadedAt = new Date(); A.caso = newCaseId(A.loadedAt); A.cfg = rzLoadCfg(); A.rsel = rzDefaultSel(); A.pack = null; A.rzTest = null; A.rzRun = false; A.rzFmt = 'suricata'; A.files = undefined; A.filesMsg = ''; A.stream = null; { const d = document.getElementById('stream-dlg'); if (d && d.open) d.close(); }
     A.oneDay = new Date(full.t0 * 1000).toISOString().slice(0, 10) === new Date(full.t1 * 1000).toISOString().slice(0, 10);
     A.file = { name: file.name, size: file.size, sha };
     A.flagPk = new Map(); for (const f of findings) for (const e of f.ev) { const o = A.flagPk.get(e.n); if (!o || SEV[f.sev].o < SEV[o].o) A.flagPk.set(e.n, f.sev); }
@@ -2960,6 +2960,7 @@ function onChange(e) {
   else if (t.id === 'tlinfo') { A.tlInfo = t.checked; A.dirty.add('incident'); renderTab('incident'); }
   else if (t.id === 'rzwrap') { A.rzWrap = t.checked; $$('#p-rules pre.code').forEach(p => p.classList.toggle('wrap', A.rzWrap)); }
   else if (t.dataset.rsel) rzToggle(t);
+  else if ('rtimp' in t.dataset) rtImport(t);
   else if (t.dataset.cfg) rzCfg(t);
 }
 function onInput(e) { if (e.target.id === 'f-text') scheduleFilters(); else if (e.target.id === 'goto') { /* só no Enter */ } }
@@ -3637,6 +3638,8 @@ function rzCfg(t) {
 }
 function rzAct(d, el) {
   if (d.act === 'rz-zip') return rzZip();
+  if (d.act === 'rz-test') return rtStart();
+  if (d.act === 'rz-imp') { const i = document.querySelector('[data-rtimp]'); if (i) i.click(); return; }
   if (d.act === 'rz-fmt') { A.rzFmt = d.v; A.dirty.add('rules'); return renderTab('rules'); }
   if (d.act === 'rz-sel') { A.rsel = d.v === 'all' ? new Set(A.findings.map(f => f.id)) : d.v === 'none' ? new Set() : rzDefaultSel(); return rzChanged(); }
   const P = getPack(); if (P.failed) return;
@@ -3753,6 +3756,296 @@ function rIncident() {
 }
 
 /* ---------- Separador Regras SIEM ---------- */
+/* ---------- Teste das regras Suricata com a captura, no browser ---------- */
+/* Subconjunto do Suricata: cabeçalho, flow, flags, dsize, itype, content (com nocase, depth, offset, distance, within,
+   startswith, endswith, dotprefix, url_decode, bsize), pcre e buffers HTTP, DNS, TLS, JA3 e SSH. Avalia pacote a pacote, sem remontar fluxos. */
+const RT_KNOWN = new Set(['msg', 'sid', 'rev', 'gid', 'classtype', 'reference', 'metadata', 'threshold', 'priority', 'target', 'fast_pattern', 'flow', 'flags', 'dsize', 'itype',
+  'content', 'nocase', 'depth', 'offset', 'distance', 'within', 'startswith', 'endswith', 'dotprefix', 'url_decode', 'bsize', 'pcre',
+  'http.uri', 'http.uri.raw', 'http.method', 'http.host', 'http.header', 'http.user_agent', 'http.request_body', 'http.cookie', 'http.content_type', 'http.stat_code',
+  'dns.query', 'tls.sni', 'ja3.hash', 'ssh.proto']);
+const RT_PCRE_BUF = { U: 'http.uri', I: 'http.uri.raw', H: 'http.header', M: 'http.method', C: 'http.cookie', P: 'http.request_body', V: 'http.user_agent', W: 'http.host' };
+const RT_FLAG = { F: 1, S: 2, R: 4, P: 8, A: 16, U: 32, E: 64, C: 128, 1: 128, 2: 64 };
+const RT_MAX_RULES = 3000, RT_PAY = 16384;
+
+function rtList(s) { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '[') d++; else if (ch === ']') d--; if (ch === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; }
+function rtTok(s) { const out = []; let d = 0, cur = ''; for (const ch of s) { if (ch === '[') d++; else if (ch === ']') d--; if (/\s/.test(ch) && d === 0) { if (cur) out.push(cur); cur = ''; } else cur += ch; } if (cur) out.push(cur); return out; }
+function rtIp4(s) { const a = s.split('.'); if (a.length !== 4) return null; let n = 0; for (const x of a) { const v = +x; if (x === '' || !(v >= 0 && v < 256)) return null; n = n * 256 + v; } return n; }
+function rtAddr(spec, un) {
+  spec = spec.trim(); let neg = false, f;
+  if (spec[0] === '!') { neg = true; spec = spec.slice(1).trim(); }
+  if (spec === 'any') f = () => true;
+  else if (spec[0] === '[') { const pos = [], ng = []; for (const x of rtList(spec.slice(1, -1))) { if (x[0] === '!') ng.push(rtAddr(x.slice(1), un)); else pos.push(rtAddr(x, un)); } f = ip => (!pos.length || pos.some(m => m(ip))) && !ng.some(m => m(ip)); }
+  else if (spec === '$HOME_NET') f = ip => ipClass(ip) === 'int';
+  else if (spec === '$EXTERNAL_NET') f = ip => ipClass(ip) !== 'int';
+  else if (spec[0] === '$') { un.push('variável ' + spec); f = () => true; }
+  else if (spec.includes('/')) {
+    const [b, l] = spec.split('/'), bn = rtIp4(b), len = +l;
+    if (bn === null || !(len >= 0 && len <= 32)) { un.push('rede ' + spec); f = () => true; }
+    else { const mask = len === 0 ? 0 : (0xffffffff << (32 - len)) >>> 0; f = ip => { const n = rtIp4(ip); return n !== null && ((n & mask) >>> 0) === ((bn & mask) >>> 0); }; }
+  } else { const low = spec.toLowerCase(); f = ip => ip.toLowerCase() === low; }
+  return neg ? ip => !f(ip) : f;
+}
+function rtPort(spec, un) {
+  spec = spec.trim(); let neg = false, f;
+  if (spec[0] === '!') { neg = true; spec = spec.slice(1).trim(); }
+  if (spec === 'any') f = () => true;
+  else if (spec[0] === '[') { const pos = [], ng = []; for (const x of rtList(spec.slice(1, -1))) { if (x[0] === '!') ng.push(rtPort(x.slice(1), un)); else pos.push(rtPort(x, un)); } f = p => (!pos.length || pos.some(m => m(p))) && !ng.some(m => m(p)); }
+  else if (spec[0] === '$') { un.push('variável ' + spec); f = () => true; }
+  else if (spec.includes(':')) { const [a, b] = spec.split(':'), lo = a === '' ? 0 : +a, hi = b === '' ? 65535 : +b; f = p => p >= lo && p <= hi; }
+  else { const v = +spec; f = p => p === v; }
+  return neg ? p => !f(p) : f;
+}
+function rtOpts(s) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\\' && i + 1 < s.length) { cur += c + s[++i]; continue; }
+    if (c === '"') q = !q;
+    if (c === ';' && !q) { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function rtContent(v) {
+  let neg = false; v = v.trim(); if (v[0] === '!') { neg = true; v = v.slice(1).trim(); }
+  if (v.length < 2 || v[0] !== '"' || v[v.length - 1] !== '"') return null;
+  v = v.slice(1, -1); let out = '', hex = false;
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i];
+    if (c === '|') { hex = !hex; continue; }
+    if (hex) { if (/\s/.test(c)) continue; const h = v.substr(i, 2); if (!/^[0-9a-fA-F]{2}$/.test(h)) return null; out += String.fromCharCode(parseInt(h, 16)); i++; continue; }
+    if (c === '\\' && i + 1 < v.length) { out += v[++i]; continue; }
+    out += c;
+  }
+  return { neg, str: out };
+}
+function rtCmp(spec) {
+  const m = /^\s*(<=|>=|<|>|!)?\s*(\d+)\s*(?:<>\s*(\d+))?\s*$/.exec(spec); if (!m) return null;
+  const a = +m[2], b = m[3] !== undefined ? +m[3] : null, op = m[1] || '=';
+  if (b !== null) return x => x > a && x < b;
+  return { '=': x => x === a, '<': x => x < a, '>': x => x > a, '<=': x => x <= a, '>=': x => x >= a, '!': x => x !== a }[op];
+}
+function rtFlags(spec) {
+  let s = spec.trim(), mod = '';
+  if ('+*!'.includes(s[0])) { mod = s[0]; s = s.slice(1); } else if ('+*!'.includes(s[s.length - 1])) { mod = s[s.length - 1]; s = s.slice(0, -1); }
+  const [a, b] = s.split(','); let req = 0, ign = 0;
+  for (const c of (a || '').trim().toUpperCase()) { if (c === '0') continue; if (!(c in RT_FLAG)) return null; req |= RT_FLAG[c]; }
+  for (const c of (b || '').trim().toUpperCase()) { if (!(c in RT_FLAG)) return null; ign |= RT_FLAG[c]; }
+  return fl => { const f = fl & ~ign & 255; return mod === '+' ? (f & req) === req : mod === '*' ? (f & req) !== 0 : mod === '!' ? (f & req) === 0 : f === req; };
+}
+function rtParse(line) {
+  const lp = line.indexOf('('), rp = line.lastIndexOf(')'); if (lp < 0 || rp < lp) return null;
+  const th = rtTok(line.slice(0, lp)); if (th.length < 7) return null;
+  const [action, proto, src, sport, dir, dst, dport] = th;
+  const un = [], R = { raw: line, sid: 0, msg: '', action, proto: proto.toLowerCase(), bidir: dir === '<>', flow: { est: null, dir: null }, items: [], un, app: '', l4: null, flags: null, dsize: null, itype: null };
+  if (action !== 'alert') un.push('ação ' + action);
+  const pr = R.proto;
+  if (pr === 'tcp' || pr === 'udp') R.l4 = [pr.toUpperCase()];
+  else if (pr === 'icmp') R.l4 = ['ICMP'];
+  else if (pr === 'ip') R.l4 = null;
+  else if (pr === 'http' || pr === 'tls' || pr === 'ssh') { R.l4 = ['TCP']; R.app = pr; }
+  else if (pr === 'dns') { R.l4 = ['UDP', 'TCP']; R.app = pr; }
+  else { R.l4 = ['TCP']; un.push('protocolo ' + proto); }
+  R.src = rtAddr(src, un); R.dst = rtAddr(dst, un); R.sport = rtPort(sport, un); R.dport = rtPort(dport, un);
+  let cur = { name: 'payload' }, last = null;
+  for (const o of rtOpts(line.slice(lp + 1, rp))) {
+    const c = o.indexOf(':'), k = (c < 0 ? o : o.slice(0, c)).trim(), v = c < 0 ? '' : o.slice(c + 1).trim();
+    if (k === 'sid') R.sid = +v || 0;
+    else if (k === 'msg') R.msg = v.replace(/^"|"$/g, '').replace(/\\(.)/g, '$1');
+    else if (k === 'flow') { for (const t of v.split(',').map(x => x.trim())) { if (t === 'established') R.flow.est = true; else if (t === 'not_established') R.flow.est = false; else if (t === 'to_server' || t === 'from_client') R.flow.dir = 'to_server'; else if (t === 'to_client' || t === 'from_server') R.flow.dir = 'to_client'; } }
+    else if (k === 'flags') { R.flags = rtFlags(v); if (!R.flags) un.push('flags:' + v); }
+    else if (k === 'dsize') { R.dsize = rtCmp(v); if (!R.dsize) un.push('dsize:' + v); }
+    else if (k === 'itype') { R.itype = rtCmp(v); if (!R.itype) un.push('itype:' + v); }
+    else if (k === 'content') { const cc = rtContent(v); if (!cc) { un.push('content ilegível'); last = null; } else { last = { k: 'c', buf: cur, neg: cc.neg, str: cc.str, nocase: false, depth: null, offset: null, distance: null, within: null, starts: false, ends: false }; R.items.push(last); } }
+    else if (k === 'nocase' || k === 'startswith' || k === 'endswith') { if (last) { if (k === 'nocase') last.nocase = true; else if (k === 'startswith') last.starts = true; else last.ends = true; } }
+    else if (k === 'depth' || k === 'offset' || k === 'distance' || k === 'within') { if (last && /^-?\d+$/.test(v)) last[k] = +v; else un.push(k + ':' + v); }
+    else if (k === 'dotprefix') cur.dot = true;
+    else if (k === 'url_decode') cur.ud = true;
+    else if (k === 'bsize') { const f = rtCmp(v); if (!f) un.push('bsize:' + v); else R.items.push({ k: 'b', buf: cur, f }); }
+    else if (k === 'pcre') {
+      let neg = false, s = v; if (s[0] === '!') { neg = true; s = s.slice(1).trim(); }
+      if (s[0] !== '"' || s[s.length - 1] !== '"') { un.push('pcre ilegível'); continue; }
+      s = s.slice(1, -1); const e = s.lastIndexOf('/'); if (s[0] !== '/' || e < 1) { un.push('pcre ilegível'); continue; }
+      let jf = '', rel = false, bn = null, bad = false;
+      for (const ch of s.slice(e + 1)) { if (ch === 'i' || ch === 's' || ch === 'm') jf += ch; else if (ch === 'R') rel = true; else if (RT_PCRE_BUF[ch]) bn = RT_PCRE_BUF[ch]; else { un.push('pcre /' + ch); bad = true; } }
+      if (bad) continue;
+      let re; try { re = new RegExp(s.slice(1, e).replace(/\\z/g, '$(?![\\s\\S])'), jf); } catch (x) { un.push('pcre incompatível com JS'); continue; }
+      R.items.push({ k: 'p', buf: bn ? { name: bn } : cur, neg, re, rel }); last = null;
+    }
+    else if (k === 'http.uri' || k === 'http.uri.raw' || k === 'http.method' || k === 'http.host' || k === 'http.header' || k === 'http.user_agent' || k === 'http.request_body' || k === 'http.cookie' || k === 'http.content_type' || k === 'http.stat_code' || k === 'dns.query' || k === 'tls.sni' || k === 'ja3.hash' || k === 'ssh.proto') { cur = { name: k }; last = null; }
+    else if (!RT_KNOWN.has(k)) un.push(k);
+  }
+  if (!R.sid) return null;
+  return R;
+}
+
+/* Buffers de um pacote, calculados só quando uma regra os pede */
+function rtHttp(s) {
+  const rq = /^([A-Za-z]{3,10}) (\S+) HTTP\/[\d.]+\r?\n/.exec(s), rs = /^HTTP\/[\d.]+ (\d{3})/.exec(s);
+  if (!rq && !rs) return null;
+  const he = s.indexOf('\r\n\r\n'), head = he >= 0 ? s.slice(0, he) : s, body = he >= 0 ? s.slice(he + 4) : '', lines = head.split(/\r?\n/).slice(1), h = {};
+  for (const l of lines) { const c = l.indexOf(':'); if (c > 0) { const n = l.slice(0, c).trim().toLowerCase(); if (!(n in h)) h[n] = l.slice(c + 1).trim(); } }
+  const raw = rq ? rq[2] : '';
+  return { req: !!rq, method: rq ? rq[1] : '', raw, uri: dec(raw.replace(/\+/g, '%20')), stat: rs ? rs[1] : '', host: h.host, ua: h['user-agent'], cookie: h.cookie, ct: h['content-type'], header: lines.length ? lines.join('\r\n') + '\r\n' : '', body };
+}
+function rtBuf(name, F) {
+  switch (name) {
+    case 'payload': return F.pay();
+    case 'http.uri': { const h = F.http(); return h && h.req ? h.uri : undefined; }
+    case 'http.uri.raw': { const h = F.http(); return h && h.req ? h.raw : undefined; }
+    case 'http.method': { const h = F.http(); return h && h.req ? h.method : undefined; }
+    case 'http.host': { const h = F.http(); return h ? h.host : undefined; }
+    case 'http.header': { const h = F.http(); return h ? h.header : undefined; }
+    case 'http.user_agent': { const h = F.http(); return h ? h.ua : undefined; }
+    case 'http.cookie': { const h = F.http(); return h ? h.cookie : undefined; }
+    case 'http.content_type': { const h = F.http(); return h ? h.ct : undefined; }
+    case 'http.request_body': { const h = F.http(); return h && h.req ? h.body : undefined; }
+    case 'http.stat_code': { const h = F.http(); return h && !h.req ? h.stat : undefined; }
+    case 'dns.query': return F.alt;
+    case 'tls.sni': { const t = F.tls(); return t && t.sni ? t.sni : undefined; }
+    case 'ja3.hash': { const t = F.tls(); return t && t.ja3 ? t.ja3 : undefined; }
+    case 'ssh.proto': { const m = /^SSH-([\d.]+)-/.exec(F.pay() || ''); return m ? m[1] : undefined; }
+  }
+}
+function rtView(buf, F) {
+  let s = rtBuf(buf.name, F); if (s === undefined || s === null) return undefined;
+  if (buf.ud) s = s.replace(/\+/g, ' ').replace(/%([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+  if (buf.dot) s = '.' + s;
+  return s;
+}
+function rtItems(R, F) {
+  const pos = new Map();
+  for (const it of R.items) {
+    const s = rtView(it.buf, F); if (s === undefined) return false;
+    if (it.k === 'b') { if (!it.f(s.length)) return false; continue; }
+    if (it.k === 'p') {
+      const st = it.rel ? (pos.get(it.buf) || 0) : 0, m = it.re.exec(it.rel ? s.slice(st) : s);
+      if (it.neg) { if (m) return false; } else { if (!m) return false; pos.set(it.buf, st + m.index + m[0].length); }
+      continue;
+    }
+    const hay = it.nocase ? s.toLowerCase() : s, nd = it.nocase ? it.str.toLowerCase() : it.str, rel = it.distance !== null || it.within !== null;
+    let start, end;
+    if (rel) { const b = pos.get(it.buf) || 0; start = b + (it.distance || 0); end = it.within !== null ? start + it.within : hay.length; }
+    else { start = it.starts ? 0 : (it.offset || 0); end = it.starts ? nd.length : it.depth !== null ? start + it.depth : hay.length; }
+    if (start < 0) start = 0;
+    let i;
+    if (it.ends) { i = hay.length - nd.length; if (i < start || !hay.startsWith(nd, i) || i + nd.length > end) i = -1; }
+    else { i = hay.indexOf(nd, start); if (i >= 0 && i + nd.length > end) i = -1; }
+    if (it.neg) { if (i >= 0) return false; } else { if (i < 0) return false; pos.set(it.buf, i + nd.length); }
+  }
+  return true;
+}
+
+/* Corre as regras (texto) sobre todos os pacotes da captura aberta */
+async function rtRun(text, meta) {
+  const ctx = A.ctx; if (!ctx || A.rzRun) return;
+  const rules = [];
+  for (const l of text.split(/\r?\n/)) { const t = l.trim(); if (!t || t[0] === '#') continue; const r = rtParse(t); if (r) rules.push(r); }
+  if (!rules.length) { A.rzTest = { sha: A.file.sha, err: 'Não encontrei nenhuma regra Suricata com sid neste texto.', meta }; A.dirty.add('rules'); return renderTab('rules'); }
+  if (rules.length > RT_MAX_RULES) { A.rzTest = { sha: A.file.sha, err: 'São ' + fmtNum(rules.length) + ' regras. O limite para testar no browser é ' + fmtNum(RT_MAX_RULES) + '.', meta }; A.dirty.add('rules'); return renderTab('rules'); }
+  A.rzRun = true; A.rzTest = null; A.dirty.add('rules'); renderTab('rules');
+  const t0 = performance.now(), ok = rules.filter(r => !r.un.length), res = new Map(rules.map(r => [r.sid, { r, hits: 0, first: 0 }]));
+  const byL4 = { TCP: [], UDP: [], ICMP: [], O: [] };
+  for (const r of ok) { for (const k of (r.l4 || ['TCP', 'UDP', 'ICMP', 'O'])) byL4[k].push(r); }
+  const needFlow = ok.some(r => r.flow.est !== null || r.flow.dir), needBytes = ok.some(r => r.items.length || r.itype);
+  const tlsBy = new Map(); if (ok.some(r => r.items.some(i => i.buf.name === 'tls.sni' || i.buf.name === 'ja3.hash'))) for (const x of ctx.tls) if (x.kind === 'ch') tlsBy.set(x.n, x);
+  const flows = new Map(), pk = ctx.pkts, CH = 4000, prog = () => document.getElementById('rt-prog');
+  try {
+    for (let a = 0; a < pk.length; a += CH) {
+      if (A.ctx !== ctx) return;
+      const slice = pk.slice(a, a + CH);
+      if (needBytes) await ensureBytes(slice.filter(p => p.src && (p.pl > 0 || p.proto === 'ICMP')).map(p => p.proto === 'ICMP' ? { off: p.po - 8, len: Math.min(p.pl, RT_PAY) + 8 } : { off: p.po, len: Math.min(p.pl, RT_PAY) }));
+      if (A.ctx !== ctx) return;
+      for (const p of slice) {
+        if (!p.src) continue;
+        const cands = byL4[p.proto] || byL4.O; let toServer = true, est = false;
+        if (needFlow && (p.proto === 'TCP' || p.proto === 'UDP')) {
+          const x = p.src + ':' + p.sp, y = p.dst + ':' + p.dp, k = p.proto + (x < y ? x + '|' + y : y + '|' + x);
+          let s = flows.get(k);
+          if (!s) { s = { c: ((p.fl & 18) === 18) ? y : x, est: false, sc: false, ss: false, syn: false }; flows.set(k, s); }
+          if (p.proto === 'TCP') { if (p.fl & 2) s.syn = true; if ((p.fl & 18) === 18) s.est = true; }
+          if (x === s.c) s.sc = true; else s.ss = true;
+          if (!s.est && s.sc && s.ss && !(p.fl & 4) && (p.proto === 'UDP' || !s.syn)) s.est = true;
+          toServer = x === s.c; est = s.est;
+        }
+        if (!cands.length) continue;
+        let pay, http, dns, tl, F = null;
+        const getBytes = () => bytesAt(p.proto === 'ICMP' ? p.po - 8 : p.po, (p.proto === 'ICMP' ? 8 : 0) + Math.min(p.pl, RT_PAY));
+        F = {
+          alt: undefined,
+          pay: () => { if (pay === undefined) { const b = getBytes(); pay = b ? LATIN1.decode(p.proto === 'ICMP' ? b.subarray(8) : b) : null; } return pay; },
+          http: () => { if (http === undefined) { const s = p.proto === 'TCP' ? F.pay() : null; http = s ? rtHttp(s) : null; } return http; },
+          tls: () => { if (tl === undefined) tl = tlsBy.get(p.n) || null; return tl; },
+          dnsNames: () => {
+            if (dns === undefined) {
+              dns = null;
+              if ((p.dp === 53 || p.sp === 53) && (p.proto === 'UDP' || p.proto === 'TCP')) {
+                const b = getBytes(), o = p.proto === 'TCP' ? 2 : 0;
+                if (b && b.length > o + 12) { const d = parseDNS(b, new DataView(b.buffer, b.byteOffset, b.byteLength), o, b.length); if (d) dns = d.qs.map(q => q.name); }
+              }
+            }
+            return dns;
+          },
+        };
+        for (const r of cands) {
+          if (r.bidir ? !((r.src(p.src) && r.sport(p.sp) && r.dst(p.dst) && r.dport(p.dp)) || (r.src(p.dst) && r.sport(p.dp) && r.dst(p.src) && r.dport(p.sp))) : !(r.src(p.src) && r.sport(p.sp) && r.dst(p.dst) && r.dport(p.dp))) continue;
+          if (r.flow.est !== null && r.flow.est !== est) continue;
+          if (r.flow.dir && (r.flow.dir === 'to_server') !== toServer) continue;
+          if (r.flags && (p.proto !== 'TCP' || !r.flags(p.fl))) continue;
+          if (r.dsize && !r.dsize(p.pl)) continue;
+          if (r.itype) { const b = bytesAt(p.po - 8, 1); if (!b || !r.itype(b[0])) continue; }
+          if (r.app === 'http' && !F.http()) continue;
+          if (r.app === 'tls' && p.app !== 'TLS') continue;
+          if (r.app === 'ssh' && !/^SSH-/.test(F.pay() || '')) continue;
+          let hit;
+          if (r.app === 'dns' || r.items.some(i => i.buf.name === 'dns.query')) {
+            const names = F.dnsNames(); if (!names) continue;
+            hit = false; for (const nm of names) { F.alt = nm; if (rtItems(r, F)) { hit = true; break; } }
+          } else hit = rtItems(r, F);
+          if (hit) { const x = res.get(r.sid); if (!x.hits++) x.first = p.n; }
+        }
+      }
+      const e = prog(); if (e) e.textContent = 'A testar… ' + Math.min(100, Math.floor((a + CH) / pk.length * 100)) + ' % dos pacotes';
+      await new Promise(r => setTimeout(r));
+    }
+    const rows = rules.map(r => res.get(r.sid));
+    A.rzTest = { sha: A.file.sha, meta, rows, ms: performance.now() - t0, pkts: pk.length };
+  } catch (e) { console.error(e); A.rzTest = { sha: A.file.sha, err: 'O teste falhou: ' + ((e && e.message) || e), meta }; }
+  finally { A.rzRun = false; A.dirty.add('rules'); renderTab('rules'); }
+}
+async function rtStart() { if (A.rzRun) return; const P = getPack(); if (P.failed) return; await rtRun(P.suricata, { gen: true, src: P.suricata, sids: P.sids }); }
+async function rtImport(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ''; if (!f || A.rzRun) return;
+  if (f.size > 4 * 1048576) { A.rzTest = { sha: A.file.sha, err: 'O ficheiro tem mais de 4 MB.', meta: { name: f.name } }; A.dirty.add('rules'); return renderTab('rules'); }
+  await rtRun(await f.text(), { name: f.name });
+}
+function rtCard(P) {
+  const T = A.rzTest && A.rzTest.sha === A.file.sha ? A.rzTest : null;
+  const stale = T && T.meta && T.meta.gen && T.meta.src !== P.suricata;
+  let body = '';
+  if (A.rzRun) body = '<p class="muted" id="rt-prog" role="status">A testar… 0 % dos pacotes</p>';
+  else if (T && T.err) body = `<p class="err-t">${esc(T.err)}</p>`;
+  else if (T && !stale) {
+    const sm = new Map(T.meta.gen ? T.meta.sids.map(s => [s.sid, s]) : []);
+    let fired = 0, silent = 0, na = 0, bad = 0;
+    const trs = T.rows.map(x => {
+      const r = x.r, s = sm.get(r.sid), tipo = s ? s.tipo : '', exp = s ? s.esperado : '';
+      let st, cls;
+      if (r.un.length) { st = 'Não avaliável: ' + r.un.slice(0, 3).join(', '); cls = 'muted'; na++; }
+      else if (tipo === 'ioc' && exp === 'nao') { if (x.hits) { st = 'Disparou ' + fmtNum(x.hits) + '× e não devia'; cls = 'err-t'; bad++; } else { st = 'Não disparou, como esperado'; cls = 'ok-t'; } }
+      else if (x.hits) { st = 'Disparou ' + fmtNum(x.hits) + '×'; cls = 'ok-t'; fired++; }
+      else { st = 'Não disparou'; cls = 'warn-t'; silent++; }
+      return `<tr><td class="mono">${r.sid}</td><td>${esc((s ? s.ref + ' · ' : '') + (r.msg || '').replace(/^PCAP-IR \S+ /, ''))}</td><td class="${cls}">${esc(st)}</td><td>${x.first ? pktLink(x.first) : ''}</td></tr>`;
+    }).join('');
+    body = `<p><b>${fired}</b> de ${T.rows.length} regras dispararam com esta captura${silent ? ` · <span class="warn-t">${silent} não dispararam</span>` : ''}${bad ? ` · <span class="err-t">${bad} dispararam onde não deviam</span>` : ''}${na ? ` · ${na} não avaliáveis` : ''}. ${fmtNum(T.pkts)} pacotes em ${(T.ms / 1000).toFixed(1)} s${T.meta.name ? ' (ficheiro ' + esc(T.meta.name) + ')' : ''}.</p>
+      <div class="tw"><table class="t"><thead><tr><th>SID</th><th>Regra</th><th>Resultado</th><th>1.º pacote</th></tr></thead><tbody>${trs}</tbody></table></div>
+      <p class="muted sm">A avaliação é feita pacote a pacote, sem remontar fluxos TCP, e ignora o <code>threshold</code> (conta todos os disparos). Uma regra que não dispara aqui pode disparar no Suricata, e o contrário também é possível. Não substitui o teste com o Suricata.</p>`;
+  } else if (stale) body = '<p class="warn-t">As regras mudaram desde o último teste. Volta a testar.</p>';
+  else body = '<p class="muted">Corre as regras Suricata deste pacote sobre os pacotes da captura, aqui no browser e sem enviar nada. Mostra quais disparam e em que pacote.</p>';
+  return `<section class="card rz-test"><div class="card-h"><h3>Testar as regras com esta captura</h3><span><button type="button" class="primary" data-act="rz-test"${A.rzRun ? ' disabled' : ''}>Testar as regras Suricata</button> <button type="button" data-act="rz-imp"${A.rzRun ? ' disabled' : ''}>Testar um ficheiro .rules</button><input type="file" data-rtimp accept=".rules,.txt,text/plain" hidden></span></div>${body}</section>`;
+}
+
 
 const RZ_FMT = [['suricata', 'Suricata', 'suri'], ['sigma', 'Sigma', 'sigma'], ['elastic', 'Elastic / Kibana', 'es'], ['wazuh', 'Wazuh', 'wz'], ['zeek', 'Zeek', 'intel'], ['arkime', 'Arkime', ''], ['wireshark', 'Wireshark / BPF', ''], ['contencao', 'Contenção', ''], ['readme', 'README e teste', '']];
 const RZ_NOTE = {
@@ -3802,6 +4095,7 @@ function rRules() {
     <div class="rz-kpis">${kpi(c.suri, 'regras Suricata')}${kpi(c.sigma, 'documentos Sigma')}${kpi(c.es, 'regras Elastic')}${kpi(c.hunt, 'consultas de caça')}${kpi(c.wz, 'regras Wazuh')}${kpi(c.intel, 'indicadores Zeek Intel')}${kpi(c.ioc + '/' + c.iocAll, 'IOCs nas regras')}</div>
     ${issues.length ? `<ul class="warnl">${issues.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
   </section>
+  ${rtCard(P)}
   <div class="rz-grid">
     <section class="card rz-side">
       <div class="card-h"><h3>Alertas no pacote</h3><div class="rz-sela"><button type="button" data-act="rz-sel" data-v="def" title="Todos menos informativos e abaixo da confiança mínima">predefinição</button><button type="button" data-act="rz-sel" data-v="all">todos</button><button type="button" data-act="rz-sel" data-v="none">nenhum</button></div></div>

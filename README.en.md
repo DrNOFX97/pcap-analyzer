@@ -81,6 +81,7 @@ The page carries a Content-Security-Policy that forbids any network request (`co
 * A zip export, an IOC CSV, a timeline and a JSON report.
 * Reassembled TCP streams and files extracted from HTTP, with a CSV list and a ZIP.
 * Windowed reading, to open large captures without loading them whole.
+* Suricata rule testing in the browser itself: runs the pack’s rules (or a `.rules` file of your own) over the capture and shows which fire and on which packet. It covers `content` (with `nocase`, `depth`, `offset`, `distance`, `within`, `startswith`, `endswith`), `pcre`, `flow`, `flags`, `dsize` and the HTTP, DNS, TLS and JA3 buffers. It evaluates packet by packet, without reassembling streams, and marks keywords it does not support as “cannot evaluate”. It does not replace Suricata.
 * Printing to PDF.
 
 ## Project structure
